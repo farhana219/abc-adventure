@@ -238,7 +238,6 @@ lionSpeaker.addEventListener("keydown", (event) => {
     lionSpeaker.click();
   }
 });
-document.querySelector("#storyReplay").addEventListener("click", playIslandStory);
 
 function openAdventure() {
   if (!selectedTeacher) {
@@ -394,6 +393,21 @@ function openForestStory() {
   document.querySelector("#forestGameOptions").hidden = true;
   document.querySelector("#forestNext").hidden = false;
   updateForestStory();
+  updateForestGuidePortrait();
+  const guideName = selectedTeacher?.name || "Benny";
+  speakForest(`Help ${guideName} restore the forest! Six magical letters have disappeared. Your guide needs your help to find them.`);
+}
+
+function updateForestGuidePortrait() {
+  const portrait = document.querySelector("#forestGuidePortrait");
+  if (!portrait) return;
+  const files = { leo: "benny.png", luna: "fifi.png", poppy: "ruby.png" };
+  const names = { leo: "Benny", luna: "Fifi", poppy: "Ruby" };
+  const id = selectedTeacher?.id || "leo";
+  portrait.src = `assets/images/${files[id]}`;
+  portrait.alt = `${names[id]} the forest guide`;
+  document.querySelector("#forestStoryTitle").textContent =
+    `Help ${names[id]} restore the forest!`;
 }
 
 function forestLessonIndex(stage) {
@@ -423,6 +437,10 @@ function updateForestStory() {
     storyCopy.textContent = "All six forest letters are home. The forest is glowing with magic again!";
     next.hidden = true;
   }
+  if (completed.size === 0 && forestStage === 0) {
+    storyCopy.textContent =
+      "Benny discovers six magical letters have disappeared from the forest. Start with A, then follow the roots to F!";
+  }
   updateForestPath();
 }
 
@@ -440,7 +458,29 @@ function updateForestPath() {
     node.classList.toggle("found", completed.has(node.dataset.forestLetter));
     node.classList.toggle("next", node.dataset.forestLetter === forestLessons[forestLessonIndex(Math.min(forestStage, 6))]?.[0]);
   });
+  document.querySelectorAll("[data-root-letter]").forEach((node) => {
+    const letter = node.dataset.rootLetter;
+    const index = "ABCDEF".indexOf(letter);
+    const isAvailable = completed.has(letter) || index === 0 || completed.has("ABCDEF"[index - 1]);
+    const isNext = forestLessonIndex(Math.min(forestStage, 6)) === index;
+    node.classList.toggle("found", completed.has(letter));
+    node.classList.toggle("next", isNext && !completed.has(letter));
+    node.classList.toggle("locked", !isAvailable);
+    node.disabled = !isAvailable;
+  });
 }
+
+document.querySelectorAll("[data-root-letter]").forEach((node) => {
+  node.addEventListener("click", () => {
+    const index = "ABCDEF".indexOf(node.dataset.rootLetter);
+    forestStage = index <= 2 ? index : index + 1;
+    updateForestStory();
+    const lesson = forestLessons[index];
+    speakForest(`${lesson[0]} is for ${lesson[1]}. Help Benny find this letter!`);
+    const next = document.querySelector("#forestNext");
+    next.textContent = `Find letter ${lesson[0]}`;
+  });
+});
 
 function speakForest(message) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
@@ -519,6 +559,21 @@ function updateHomeProgress() {
     destination.querySelector("small").textContent =
       complete ? "Done!" : locked ? "Locked" : "Play";
   });
+  syncMapCheckpoints();
+}
+
+function syncMapCheckpoints() {
+  document.querySelectorAll("[data-map-chapter]").forEach((checkpoint) => {
+    const chapterIndex = Number(checkpoint.dataset.mapChapter);
+    const mapChapter = document.querySelector(`[data-chapter="${chapterIndex}"]`);
+    const locked = mapChapter?.classList.contains("locked") ?? chapterIndex > 0;
+    const complete = mapChapter?.classList.contains("chapter-complete") ?? false;
+    checkpoint.classList.toggle("locked", locked);
+    checkpoint.classList.toggle("complete", complete);
+    checkpoint.classList.toggle("current", !locked && !complete);
+    const lock = checkpoint.querySelector("small");
+    if (lock) lock.textContent = locked ? "🔒" : complete ? "✓" : "";
+  });
 }
 
 function arePreviousChaptersComplete(chapterIndex) {
@@ -572,7 +627,22 @@ function openTeacherSelection() {
 function updateTeacherDisplay() {
   document.querySelector("#teacherIcon").textContent = selectedTeacher?.icon || "＋";
   document.querySelector("#teacherName").textContent = selectedTeacher?.name || "Teacher";
-  updateTeacherGuide();
+  updateDialogueTeacher();
+}
+
+function updateDialogueTeacher() {
+  const dialogueImage = document.querySelector("#dialogueTeacher");
+  const label = document.querySelector(".story-narration");
+  const files = { leo: "benny.png", luna: "fifi.png", poppy: "ruby.png" };
+  const names = { leo: "Benny", luna: "Fifi", poppy: "Ruby" };
+  const id = selectedTeacher?.id || "leo";
+  if (dialogueImage) {
+    dialogueImage.src = `assets/images/${files[id]}`;
+    dialogueImage.alt = `${names[id]} the teacher`;
+  }
+  if (label) {
+    label.dataset.speaker = names[id];
+  }
 }
 
 const teacherProfiles = {
@@ -602,51 +672,6 @@ const teacherProfiles = {
   }
 };
 
-function updateTeacherGuide() {
-  if (!selectedTeacher) return;
-  const portrait = document.querySelector("#teacherGuidePortrait");
-  const profile = teacherProfiles[selectedTeacher.id] || teacherProfiles.leo;
-  const portraitFiles = {
-    leo: "benny.png",
-    luna: "fifi.png",
-    poppy: "ruby.png"
-  };
-  portrait.src = `assets/images/${portraitFiles[selectedTeacher.id] || portraitFiles.leo}`;
-  document.querySelector("#teacherGuideName").textContent = `${selectedTeacher.name} says`;
-  document.querySelector("#teacherGuideMessage").textContent =
-    profile.greeting[0][0] + " " + profile.greeting[0][1];
-}
-
-function speakTeacherGreeting() {
-  if (!selectedTeacher) return;
-  if (!soundEnabled) {
-    showToast("Turn on sound to hear your teacher");
-    return;
-  }
-  if (!("speechSynthesis" in window)) return;
-  const profile = teacherProfiles[selectedTeacher.id] || teacherProfiles.leo;
-  const phrases = profile.greeting.flat();
-  const voice = chooseChildFriendlyVoice();
-  speechSynthesis.cancel();
-  let index = 0;
-
-  function speakNext() {
-    if (index >= phrases.length) return;
-    document.querySelector("#teacherGuideMessage").textContent = phrases[index];
-    const utterance = new SpeechSynthesisUtterance(phrases[index]);
-    utterance.voice = voice;
-    utterance.rate = profile.rate;
-    utterance.pitch = profile.pitch;
-    utterance.volume = 0.92;
-    utterance.onend = () => {
-      index += 1;
-      setTimeout(speakNext, index === 2 ? 260 : 120);
-    };
-    speechSynthesis.speak(utterance);
-  }
-  playTone(profile.pitch * 440, 0.1);
-  speakNext();
-}
 
 function showToast(message) {
   toast.textContent = message;
@@ -717,6 +742,21 @@ document.querySelectorAll("[data-home-chapter]").forEach((destination) => {
         `<span aria-hidden="true">${["🦁","🦉","🐰","🌈","🏆"][Number(destination.dataset.homeChapter)]}</span><b>${messages[Number(destination.dataset.homeChapter)]}</b>`;
     });
   });
+
+  document.querySelectorAll("[data-map-chapter]").forEach((checkpoint) => {
+    checkpoint.addEventListener("click", () => {
+      if (checkpoint.classList.contains("locked")) {
+        showToast("Finish the earlier island to unlock this place");
+        playTone(180, 0.12);
+        return;
+      }
+      const chapterIndex = Number(checkpoint.dataset.mapChapter);
+      requireTeacher(() => {
+        enterAdventure();
+        document.querySelector(`[data-chapter="${chapterIndex}"]`)?.click();
+      });
+    });
+  });
 });
 
 function showTapCelebration(button) {
@@ -781,11 +821,9 @@ document.querySelector("#teacherConfirm").addEventListener("click", () => {
     pendingAdventureAction = null;
     action();
   }
-  setTimeout(speakTeacherGreeting, 450);
 });
 
 updateTeacherDisplay();
-document.querySelector("#teacherReplay").addEventListener("click", speakTeacherGreeting);
 document.querySelector("#closeTutorial").addEventListener("click", () => {
   document.querySelector("#tutorialModal").hidden = true;
   pendingTutorialAction = null;
@@ -905,7 +943,8 @@ document.querySelectorAll(".chapter-card").forEach((chapter) => {
       const next = Number(chapter.dataset.chapter);
       const previousNames = ["Alphabet Forest", "Animal Village", "Treasure Island", "Rainbow Mountain"];
       const previous = previousNames[next - 1];
-      document.querySelector("#mapGuideMessage").textContent = `Complete ${previous} first!`;
+      const mapMessage = document.querySelector("#mapGuideMessage");
+      if (mapMessage) mapMessage.textContent = `Complete ${previous} first!`;
       showToast(`Finish ${previous} to unlock this destination`);
       playTone(180, 0.15);
       return;
@@ -915,7 +954,8 @@ document.querySelectorAll(".chapter-card").forEach((chapter) => {
     void chapter.offsetWidth;
     chapter.classList.add("chapter-selected");
     showTapCelebration(chapter);
-    document.querySelector("#mapGuideMessage").textContent = chapter.dataset.story;
+    const mapMessage = document.querySelector("#mapGuideMessage");
+    if (mapMessage) mapMessage.textContent = chapter.dataset.story;
     const [startLetter, endLetter] = chapter.dataset.range.split("-");
     setTimeout(() => openChapter(startLetter, endLetter), 300);
   });
@@ -1007,6 +1047,7 @@ function completeForestStory() {
     }
     document.querySelector("#forestStoryModal").hidden = true;
     document.querySelector("#forestBadgeModal").hidden = false;
+    updateForestPath();
     speakForest("Hooray! You found the missing letters! The forest is magical again! You are a Forest Explorer!");
   }
 }

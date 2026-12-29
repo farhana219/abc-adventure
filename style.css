@@ -15,6 +15,10 @@
 
 * { box-sizing: border-box; }
 
+[hidden] {
+  display: none !important;
+}
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -453,6 +457,62 @@ button { font: inherit; }
 }
 .forest-path small { display: block; margin-top: 2px; font-family: "Trebuchet MS", sans-serif; font-size: 9px; }
 .forest-path i { font-style: normal; font-size: 30px; }
+.forest-root-track {
+  min-height: 104px;
+  margin: 4px 0 20px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.forest-root-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 36px;
+  border-top: 9px solid #a77b54;
+  border-radius: 50%;
+  transform: rotate(-1deg);
+  box-shadow: 0 4px 0 #79573d;
+}
+.forest-root-track button {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.forest-root-track b {
+  width: 54px;
+  height: 54px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border: 4px solid white;
+  border-radius: 50%;
+  background: #d8e8c1;
+  color: #466142;
+  font-size: 22px;
+  box-shadow: 0 7px 0 #aabf91;
+}
+.forest-root-track small {
+  display: block;
+  margin-top: 8px;
+  color: #677462;
+  font-size: 10px;
+  font-weight: 900;
+}
+.forest-root-track button.next b {
+  background: #ffd866;
+  box-shadow: 0 7px 0 #d79a35, 0 0 0 8px rgba(255,216,102,.2);
+  animation: guideBob 1.8s ease-in-out infinite;
+}
+.forest-root-track button.found b { background: #72c66f; color: white; box-shadow: 0 7px 0 #4a9854; }
+.forest-root-track button.found b::after { content: "✓"; position: absolute; right: 3px; top: 0; width: 20px; height: 20px; border-radius: 50%; background: white; color: #54a45a; font: 13px sans-serif; line-height: 20px; }
+.forest-root-track button.locked { filter: grayscale(.7); opacity: .45; cursor: not-allowed; }
+.forest-root-track button.locked b::after { content: "🔒"; position: absolute; font-size: 13px; }
 .forest-path > span.next { border-color: #ffad46; transform: translateY(-8px); box-shadow: 0 11px 0 #d88c38; animation: guideBob 1.8s ease-in-out infinite; }
 .forest-path > span.found { border-color: #69ba70; background: #dff4bc; box-shadow: 0 7px 0 #61a45e; }
 .forest-path > span.found::after { content: "✓"; position: absolute; margin-left: 50px; margin-top: -58px; color: white; background: #5fae62; border-radius: 50%; width: 22px; height: 22px; font: 14px sans-serif; line-height: 22px; }
@@ -2635,11 +2695,12 @@ body {
   .orbit-one, .orbit-two { display: none; }
   .activity-card { height: 166px; }
   .home-progress { padding: 15px 10px 18px; border-radius: 22px; overflow-x: auto; }
-  .home-progress-heading { padding: 0 5px;     .clubhouse-hero { min-height: 690px; }
-    .clubhouse-art { height: 350px; }
-    .home-progress { margin: -44px 8px 0; }
-    .home-destination { min-height: 120px; }
-    .clubhouse-hero::after { left: 18%; bottom: -95px; }
+  .home-progress-heading { padding: 0 5px; }
+  .clubhouse-hero { min-height: 690px; }
+  .clubhouse-art { height: 350px; }
+  .home-progress { margin: -44px 8px 0; }
+  .home-destination { min-height: 120px; }
+  .clubhouse-hero::after { left: 18%; bottom: -95px; }
   .home-progress-heading { padding: 0 5px; }
   .home-island-path { min-width: 520px; }
   .home-destination b { width: 54px; height: 54px; font-size: 28px; }
@@ -2662,5 +2723,320 @@ body {
   .forest-path > span { width: 48px; height: 60px; border-radius: 14px; font-size: 22px; }
   .forest-path small { font-size: 8px; }
   .forest-path i { font-size: 22px; }
+  .forest-root-track { gap: 2px; min-height: 92px; }
+  .forest-root-line { top: 31px; border-width: 7px; }
+  .forest-root-track b { width: 42px; height: 42px; border-width: 3px; font-size: 18px; }
+  .forest-root-track small { font-size: 8px; }
   .forest-game-options > button { width: 82px; height: 88px; margin: 0 3px; }
+}
+
+/* Alphabet Island storybook map */
+.hero {
+  position: relative;
+  min-height: 900px;
+  padding-bottom: 70px;
+}
+
+.clubhouse-hero {
+  min-height: 760px;
+  padding-bottom: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 40px;
+  background: #55cfe0;
+  border: 7px solid rgba(255,255,255,.78);
+  box-shadow: 0 24px 65px rgba(27,116,137,.18), 0 10px 0 #b6e8dc;
+}
+
+.clubhouse-hero::before,
+.clubhouse-hero::after {
+  display: none;
+}
+
+.clubhouse-art {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.storybook-island {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.storybook-start {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  bottom: 32px;
+  min-width: 210px;
+  height: 58px;
+  transform: translateX(-50%);
+  border: 4px solid white;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #7459cf, #5a43ad);
+  color: white;
+  font-size: 17px;
+  font-weight: 1000;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #443387, 0 16px 28px rgba(43,45,92,.22);
+}
+.storybook-start span {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  margin-right: 8px;
+  border-radius: 11px;
+  background: white;
+  color: #654eb4;
+  font-size: 12px;
+}
+
+.art-orbit,
+.island-route,
+.art-letter,
+.art-star {
+  display: none;
+}
+
+.clubhouse-copy {
+  position: absolute;
+  z-index: 12;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  min-height: 126px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 2px solid rgba(255,255,255,.9);
+  border-radius: 28px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 15px 35px rgba(37,74,89,.2), inset 0 2px 0 #fff;
+  backdrop-filter: blur(14px);
+}
+
+.clubhouse-copy::before {
+  content: "";
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border: 4px solid white;
+  border-radius: 24px;
+  background: #fff0be;
+  font-size: 58px;
+  box-shadow: 0 7px 0 #e6c96f;
+}
+
+.dialogue-teacher {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  object-position: center bottom;
+  border: 4px solid white;
+  border-radius: 24px;
+  background: #fff0be;
+  box-shadow: 0 7px 0 #e6c96f;
+}
+
+.clubhouse-copy {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+
+.clubhouse-copy .clubhouse-kicker,
+.clubhouse-copy h1,
+.clubhouse-copy .clubhouse-proof {
+  display: none;
+}
+
+.story-narration {
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.story-narration::before {
+  content: attr(data-speaker) " says";
+  display: block;
+  color: #7153bf;
+  font-size: 15px;
+  font-weight: 1000;
+  margin-bottom: 5px;
+}
+.story-narration p {
+  color: #41415f;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 18px;
+  font-style: normal;
+  line-height: 1.4;
+}
+.dialogue-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 250px;
+}
+.story-replay {
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 14px;
+  background: #ffd76a;
+  color: #7a531e;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #dfa744;
+}
+
+.clubhouse-start {
+  min-width: 190px;
+  margin-right: 8px;
+  height: 54px;
+  border-radius: 18px;
+}
+
+.character-solo,
+.today-card {
+  display: none;
+}
+
+.home-progress {
+  position: relative;
+  z-index: 20;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 16px 16px 0;
+  padding: 14px 18px 16px;
+  border-radius: 26px;
+  background: rgba(245,255,239,.91);
+  box-shadow: 0 14px 32px rgba(45,91,74,.18), inset 0 2px 0 white;
+}
+
+.map-checkpoint {
+  position: absolute;
+  z-index: 8;
+  width: 92px;
+  min-height: 78px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border: 4px solid white;
+  border-radius: 22px;
+  background: rgba(255,255,255,.94);
+  color: #46516a;
+  cursor: pointer;
+  box-shadow: 0 8px 0 rgba(93,112,88,.24), 0 14px 24px rgba(48,83,73,.16);
+  transform: rotate(-2deg);
+  transition: 180ms ease;
+}
+.map-checkpoint span { font-size: 34px; line-height: 1; }
+.map-checkpoint b { font-size: 11px; }
+.map-checkpoint small { position: absolute; right: -7px; top: -8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #677184; font-size: 10px; }
+.map-checkpoint.current { background: #fff5b8; box-shadow: 0 8px 0 #d8b95f, 0 0 0 8px rgba(255,223,99,.24); animation: routePulse 2.2s ease-in-out infinite; }
+.map-checkpoint.complete { background: #ddf5b7; box-shadow: 0 8px 0 #8cb66a; }
+.map-checkpoint.locked { filter: grayscale(.7); opacity: .72; cursor: not-allowed; }
+.checkpoint-forest { left: 34%; top: 49%; }
+.checkpoint-village { left: 48%; top: 39%; }
+.checkpoint-treasure { left: 72%; top: 58%; }
+.checkpoint-rainbow { left: 19%; top: 30%; }
+.checkpoint-castle { right: 13%; top: 20%; }
+
+.home-progress-heading {
+  margin-bottom: 8px;
+}
+.home-progress-heading span { font-size: 16px; }
+.home-progress-heading strong { font-size: 11px; }
+.home-island-path { min-height: 86px; gap: 10px; }
+.home-path-line { top: 31px; border-width: 6px; }
+.home-destination {
+  min-height: 90px;
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.home-destination b {
+  width: 54px;
+  height: 54px;
+  grid-row: 1 / 3;
+  margin: 0;
+  font-size: 29px;
+}
+.home-destination span { align-self: end; font-size: 12px; }
+.home-destination small { align-self: start; font-size: 10px; }
+
+@media (max-width: 900px) {
+  .hero { min-height: 820px; }
+  .clubhouse-hero { min-height: 700px; }
+  .home-progress { margin: 14px 18px 0; overflow-x: auto; }
+  .home-island-path { min-width: 760px; }
+  .clubhouse-copy { grid-template-columns: auto 1fr; }
+  .clubhouse-start { grid-column: 2; justify-self: start; height: 48px; margin-top: 6px; }
+  .map-checkpoint { width: 76px; min-height: 68px; border-radius: 18px; }
+  .map-checkpoint span { font-size: 28px; }
+}
+
+@media (max-width: 680px) {
+  .hero { min-height: 810px; padding-bottom: 34px; }
+  .clubhouse-hero { min-height: 760px; border-radius: 28px; }
+  .storybook-island { object-position: 51% center; }
+  .home-progress { margin: 12px 8px 0; padding: 12px 10px; border-radius: 22px; }
+  .home-progress-heading { margin-bottom: 4px; }
+  .home-island-path { min-width: 650px; min-height: 82px; }
+  .home-destination { min-height: 78px; grid-template-columns: 48px 1fr; padding: 7px 9px; }
+  .home-destination b { width: 46px; height: 46px; font-size: 25px; }
+  .clubhouse-copy {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    min-height: 160px;
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 11px;
+    padding: 14px;
+    border-radius: 22px;
+  }
+  .dialogue-teacher {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+  }
+  .dialogue-actions {
+    grid-column: 1 / 3;
+    min-width: 0;
+  }
+  .dialogue-actions .clubhouse-start {
+    flex: 1;
+  }
+  .clubhouse-copy::before { width: 58px; height: 58px; font-size: 38px; border-radius: 18px; }
+  .story-narration p { font-size: 14px; }
+  .clubhouse-start { grid-column: 1 / 3; justify-self: stretch; width: 100%; min-width: 0; margin: 0; }
 }

@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=24" />
+    <link rel="stylesheet" href="style.css?v=32" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -67,23 +67,12 @@
     <main>
       <section class="hero" id="homeView">
         <div class="clubhouse-hero" aria-label="Interactive Alphabet Island map">
-          <div class="clubhouse-copy">
-            <p class="clubhouse-kicker"><span>✦</span> Welcome!</p>
-            <h1>Find the<br /><strong>lost letters!</strong></h1>
-            <div class="story-narration" id="storyNarration" aria-live="polite">
-              <p id="storyLine">The letters flew away! Can you help?</p>
-              <button id="storyReplay" type="button" aria-label="Play the Alphabet Island story">▶</button>
-            </div>
-            <button class="clubhouse-start" id="startButton" type="button">
-              <span class="play-mark" aria-hidden="true">▶</span>
+          <div class="clubhouse-art" id="lionSpeaker" role="button" tabindex="0" aria-label="Hear Benny, Fifi and Ruby say hello">
+            <img class="storybook-island" src="assets/images/alphabet-island-map.png" alt="A magical island with a forest, village, treasure cave, rainbow mountain and castle" />
+            <button class="storybook-start" id="startButton" type="button">
+              <span aria-hidden="true">▶</span>
               Let's play!
             </button>
-            <div class="clubhouse-proof">
-              <span class="avatar-group" aria-hidden="true"><b>🦁</b><b>🦉</b><b>🐰</b></span>
-              <span>Pick your guide<br /><strong>and explore</strong></span>
-            </div>
-          </div>
-          <div class="clubhouse-art" id="lionSpeaker" role="button" tabindex="0" aria-label="Hear Benny, Fifi and Ruby say hello">
             <div class="art-orbit orbit-one" aria-hidden="true"></div>
             <div class="art-orbit orbit-two" aria-hidden="true"></div>
             <span class="art-letter letter-a" aria-hidden="true">A</span>
@@ -100,6 +89,21 @@
               <span class="route-dot route-dot-three"></span>
               <span class="route-dot route-dot-four"></span>
             </div>
+            <button class="map-checkpoint checkpoint-forest current" type="button" data-map-chapter="0" aria-label="Go to Alphabet Forest">
+              <span>🌳</span><b>Forest</b>
+            </button>
+            <button class="map-checkpoint checkpoint-village locked" type="button" data-map-chapter="1" aria-label="Animal Village is locked">
+              <span>🏡</span><b>Village</b><small>🔒</small>
+            </button>
+            <button class="map-checkpoint checkpoint-treasure locked" type="button" data-map-chapter="2" aria-label="Treasure Island is locked">
+              <span>🏴‍☠️</span><b>Treasure</b><small>🔒</small>
+            </button>
+            <button class="map-checkpoint checkpoint-rainbow locked" type="button" data-map-chapter="3" aria-label="Rainbow Mountain is locked">
+              <span>🌈</span><b>Rainbow</b><small>🔒</small>
+            </button>
+            <button class="map-checkpoint checkpoint-castle locked" type="button" data-map-chapter="4" aria-label="Alphabet Castle is locked">
+              <span>🏆</span><b>Castle</b><small>🔒</small>
+            </button>
           </div>
         </div>
 
@@ -120,14 +124,6 @@
       </section>
 
       <section class="adventure" id="adventureView" hidden>
-        <aside class="teacher-guide" id="teacherGuide" aria-live="polite">
-          <img class="teacher-guide-portrait" id="teacherGuidePortrait" src="assets/images/benny.png" alt="" />
-          <div>
-            <strong id="teacherGuideName">Leo says</strong>
-            <span id="teacherGuideMessage">Pick a letter and let's play!</span>
-          </div>
-          <button id="teacherReplay" type="button" aria-label="Hear your teacher again">▶</button>
-        </aside>
         <div class="section-heading">
           <div>
             <p class="eyebrow">Adventure map</p>
@@ -151,10 +147,6 @@
             <div class="map-cloud map-cloud-one" aria-hidden="true"></div>
             <div class="map-cloud map-cloud-two" aria-hidden="true"></div>
             <div class="map-title"><span>Alphabet Island</span> Adventure Map</div>
-            <div class="map-guide" aria-hidden="true">
-              <img src="assets/images/benny.png" alt="" />
-              <span id="mapGuideMessage">Follow the path, explorer!</span>
-            </div>
             <div class="chapter-grid">
               <button class="chapter-card chapter-one" type="button" data-chapter="0" data-range="A-F" data-story="Help Benny find the missing forest letters.">
                 <span class="chapter-star" aria-hidden="true">★</span>
@@ -232,13 +224,13 @@
     <section class="forest-story-modal" id="forestStoryModal" aria-labelledby="forestStoryTitle" hidden>
       <button class="close-card" id="closeForestStory" type="button" aria-label="Close Alphabet Forest story">×</button>
       <div class="forest-story-header">
-        <img src="assets/images/benny.png" alt="Benny the lion" />
+        <img id="forestGuidePortrait" src="assets/images/benny.png" alt="Your forest guide" />
         <div>
           <p class="eyebrow">Chapter 1</p>
           <h2 id="forestStoryTitle">Help Benny restore the forest!</h2>
         </div>
       </div>
-      <p class="forest-story-copy" id="forestStoryCopy">Six magical letters have disappeared. Let's find A, B and C first!</p>
+      <p class="forest-story-copy" id="forestStoryCopy">Benny discovers six magical letters have disappeared from the forest. Help him find them!</p>
       <div class="forest-path" aria-label="Forest letter progress">
         <span data-forest-letter="A">A<small>Apple</small></span>
         <span data-forest-letter="B">B<small>Ball</small></span>
@@ -247,6 +239,15 @@
         <span data-forest-letter="D">D<small>Duck</small></span>
         <span data-forest-letter="E">E<small>Elephant</small></span>
         <span data-forest-letter="F">F<small>Frog</small></span>
+      </div>
+      <div class="forest-root-track" aria-label="A to F story progress">
+        <span class="forest-root-line" aria-hidden="true"></span>
+        <button type="button" data-root-letter="A"><b>A</b><small>Start</small></button>
+        <button type="button" data-root-letter="B"><b>B</b><small>Ball</small></button>
+        <button type="button" data-root-letter="C"><b>C</b><small>Cat</small></button>
+        <button type="button" data-root-letter="D"><b>D</b><small>Duck</small></button>
+        <button type="button" data-root-letter="E"><b>E</b><small>Elephant</small></button>
+        <button type="button" data-root-letter="F"><b>F</b><small>Frog</small></button>
       </div>
       <div class="forest-game-options" id="forestGameOptions" hidden></div>
       <button class="teacher-confirm forest-next" id="forestNext" type="button">Meet letter A</button>
@@ -302,6 +303,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=24"></script>
+    <script src="script.js?v=32"></script>
   </body>
 </html>
