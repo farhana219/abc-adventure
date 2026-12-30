@@ -697,6 +697,55 @@ button { font: inherit; }
   text-shadow: 0 2px 6px #b16b00, 0 0 15px #fff8ac;
   animation: treasureSparkle 1.4s ease-in-out infinite alternate;
 }
+.rainbow-modal {
+  background: radial-gradient(circle at 90% 15%, rgba(196, 159, 255, .35), transparent 28%),
+    linear-gradient(160deg, #fffdfa, #eef7ff);
+}
+.castle-modal { background: linear-gradient(160deg, #fffdf6, #f1e9ff); }
+.rainbow-art { display: block; width: min(230px, 70%); height: 75px; margin: 0 auto; overflow: visible; }
+.rainbow-art path { fill: none; stroke: #d6dae3; stroke-width: 12; stroke-linecap: round; }
+.rainbow-art path.restored { stroke: var(--arc-color); }
+.rainbow-progress span.delivered { background: var(--arc-color); border-color: white; color: #202b49; }
+.rainbow-modal .village-options .letter-choice,
+.castle-modal .village-options .letter-choice { min-width: 62px; font: bold 30px Georgia, serif; }
+.rainbow-success-scene #rainbowSuccessArt { position: absolute; inset: 5px 0 auto; }
+.rainbow-success-scene .rainbow-art { height: 120px; width: min(350px, 65%); filter: drop-shadow(0 0 8px white); }
+.rainbow-success-scene .story-scene-guide { left: 28%; height: 70%; }
+.castle-progress { margin: 10px 0; color: #67529d; font-weight: 900; }
+.certificate {
+  padding: 24px;
+  border: 7px double #dcaa49;
+  border-radius: 20px;
+  background: #fffdf4;
+  color: #4a3b6d;
+}
+.certificate-kicker { color: #916b25; font-weight: 900; letter-spacing: 1px; }
+.certificate h2 { color: #6747a6; font-family: Georgia, serif; }
+.certificate-friends { display: flex; justify-content: center; gap: 8px; height: 100px; }
+.certificate-friends img { width: 90px; max-width: 27%; object-fit: contain; }
+.certificate-name { width: min(300px, 80%); height: 28px; margin: auto; border-bottom: 2px solid #aa915d; }
+.certificate-stars { color: #d69a28; font-size: 30px; letter-spacing: 8px; }
+.certificate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.certificate-actions .teacher-confirm { width: auto; }
+@media print {
+  body.printing-certificate { background: white; }
+  body.printing-certificate > :not(#castleCertificate) { display: none !important; }
+  body.printing-certificate #castleCertificate {
+    display: block !important;
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    transform: none;
+    border: 0;
+    padding: 0;
+    background: white;
+    box-shadow: none;
+    animation: none;
+  }
+  body.printing-certificate #castleCertificate > :not(.certificate) { display: none !important; }
+  body.printing-certificate .certificate { break-inside: avoid; }
+}
 @keyframes treasureOpen { from { transform: rotate(0); } to { transform: rotate(-35deg); } }
 @keyframes treasureSparkle { from { transform: translateY(3px) scale(.9); } to { transform: translateY(-8px) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) {
@@ -711,6 +760,9 @@ button { font: inherit; }
   .village-progress span { width: 38px; height: 38px; font-size: 20px; }
   .village-options button { min-width: 78px; min-height: 64px; }
   .treasure-chest { right: 10%; transform: scale(.8); transform-origin: bottom right; }
+  .rainbow-art { height: 60px; }
+  .certificate { padding: 16px 10px; }
+  .certificate-actions .teacher-confirm { width: 100%; }
 }
 
 .teacher-guide {

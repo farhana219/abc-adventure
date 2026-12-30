@@ -52,6 +52,8 @@ let soundEnabled = true;
 let completed = new Set(JSON.parse(localStorage.getItem("abcCompleted") || "[]"));
 let villageDeliveries = new Set(JSON.parse(localStorage.getItem("abcVillageDeliveries") || "[]"));
 let treasureClues = new Set(JSON.parse(localStorage.getItem("abcTreasureClues") || "[]"));
+let rainbowRestored = new Set(JSON.parse(localStorage.getItem("abcRainbowRestored") || "[]"));
+let castleAnswers = new Set(JSON.parse(localStorage.getItem("abcCastleAnswers") || "[]"));
 let stars = Number(localStorage.getItem("abcStars") || 0);
 let musicContext = null;
 let musicTimer = null;
@@ -290,6 +292,10 @@ function openHome() {
   document.querySelector("#villageSuccessModal").hidden = true;
   document.querySelector("#treasureModal").hidden = true;
   document.querySelector("#treasureSuccessModal").hidden = true;
+  document.querySelector("#rainbowModal").hidden = true;
+  document.querySelector("#rainbowSuccessModal").hidden = true;
+  document.querySelector("#castleModal").hidden = true;
+  document.querySelector("#castleCertificate").hidden = true;
   forestLessonOpen = false;
   homeView.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -334,11 +340,11 @@ function openChapter(index) {
     openTreasureStory();
     return;
   }
-  forestLessonOpen = false;
-  renderLetters();
-  document.querySelector("#chapterLettersTitle").textContent = chapterNames[index];
-  lettersPanel.hidden = false;
-  playTone(620, 0.12);
+  if (index === 3) {
+    openRainbowStory();
+    return;
+  }
+  if (index === 4) openCastleStory();
 }
 
 function openForestStory() {
@@ -505,7 +511,7 @@ function syncMapCheckpoints() {
 }
 
 function isChapterComplete(index) {
-  if (index === 4) return false;
+  if (index === 4) return letters.every(([letter]) => castleAnswers.has(letter));
   const [start, end] = chapterRanges[index];
   const first = letters.findIndex(([letter]) => letter === start);
   const last = letters.findIndex(([letter]) => letter === end);
@@ -530,6 +536,8 @@ function resetProgress() {
   completed = new Set();
   villageDeliveries = new Set();
   treasureClues = new Set();
+  rainbowRestored = new Set();
+  castleAnswers = new Set();
   stars = 0;
   activeLetter = null;
   learningCard.hidden = true;
@@ -541,6 +549,8 @@ function resetProgress() {
   localStorage.removeItem("abcForestChallenge");
   localStorage.removeItem("abcVillageDeliveries");
   localStorage.removeItem("abcTreasureClues");
+  localStorage.removeItem("abcRainbowRestored");
+  localStorage.removeItem("abcCastleAnswers");
   selectedTeacher = null;
   pendingTeacher = null;
   openHome();
@@ -1258,6 +1268,301 @@ document.querySelector("#closeTreasureSuccess").addEventListener("click", openHo
 document.querySelector("#treasureSuccessContinue").addEventListener("click", () => {
   document.querySelector("#treasureSuccessModal").hidden = true;
   openChapter(3);
+});
+
+const rainbowLessons = letters.slice(18);
+const rainbowColors = ["#f2676b", "#f89b42", "#f4ce42", "#76c96e", "#45bbbd", "#619de8", "#9574df", "#e68cc8"];
+let rainbowIndex = 0;
+let rainbowPhase = "intro";
+
+function alphabetSequence(index) {
+  return index === letters.length - 1
+    ? [letters[index - 2][0], letters[index - 1][0], "_"]
+    : [letters[index - 1][0], "_", letters[index + 1][0]];
+}
+
+function updateRainbowArt() {
+  const art = document.querySelector("#rainbowArt");
+  art.replaceChildren();
+  rainbowLessons.forEach(([letter], index) => {
+    const radius = 145 - index * 15;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${160 - radius} 155 A ${radius} ${radius} 0 0 1 ${160 + radius} 155`);
+    path.style.setProperty("--arc-color", rainbowColors[index]);
+    path.classList.toggle("restored", rainbowRestored.has(letter));
+    art.appendChild(path);
+  });
+  art.setAttribute("aria-label", `${rainbowLessons.filter(([letter]) => rainbowRestored.has(letter)).length} of 8 rainbow colours restored`);
+}
+
+function openRainbowStory() {
+  rainbowIndex = rainbowLessons.findIndex(([letter]) => !rainbowRestored.has(letter));
+  if (rainbowIndex === -1) {
+    showRainbowSuccess();
+    return;
+  }
+  rainbowPhase = "intro";
+  document.querySelector("#rainbowModal").hidden = false;
+  renderRainbowStory();
+}
+
+function renderRainbowStory() {
+  const [letter, word, icon] = rainbowLessons[rainbowIndex];
+  const progress = document.querySelector("#rainbowProgress");
+  progress.replaceChildren();
+  rainbowLessons.forEach(([clueLetter], index) => {
+    const marker = document.createElement("span");
+    const restored = rainbowRestored.has(clueLetter);
+    marker.textContent = restored ? `${clueLetter}✓` : clueLetter;
+    marker.style.setProperty("--arc-color", rainbowColors[index]);
+    marker.classList.toggle("delivered", restored);
+    marker.classList.toggle("current", index === rainbowIndex && !restored);
+    marker.setAttribute("aria-label", `${clueLetter}: ${restored ? "colour restored" : "colour missing"}`);
+    progress.appendChild(marker);
+  });
+  updateRainbowArt();
+
+  const copy = document.querySelector("#rainbowCopy");
+  const activity = document.querySelector("#rainbowActivity");
+  const prompt = document.querySelector("#rainbowPrompt");
+  const options = document.querySelector("#rainbowOptions");
+  const feedback = document.querySelector("#rainbowFeedback");
+  const next = document.querySelector("#rainbowNext");
+  feedback.textContent = "";
+  options.replaceChildren();
+  activity.hidden = rainbowPhase === "intro" || rainbowPhase === "restored";
+  next.hidden = false;
+  if (rainbowPhase === "intro") {
+    copy.textContent = "The rainbow has lost its colours because its magical letters disappeared! Help our friends find S to Z and make it shine again.";
+    next.textContent = rainbowRestored.size ? "Continue restoring colours" : "Restore the rainbow";
+    speakNarration(copy.textContent);
+    return;
+  }
+  if (rainbowPhase === "restored") {
+    copy.textContent = `You found ${letter} for ${word}! Another rainbow colour is shining!`;
+    next.textContent = rainbowLessons.every(([item]) => rainbowRestored.has(item))
+      ? "See the shining rainbow!" : "Find the next colour";
+    speakNarration(copy.textContent);
+    return;
+  }
+
+  copy.textContent = `Colour ${rainbowIndex + 1} of 8 · Find the letter ${letter}.`;
+  next.hidden = true;
+  let narration;
+  if (rainbowPhase === "match") {
+    prompt.textContent = `Which picture starts with ${letter}?`;
+    narration = prompt.textContent;
+  } else if (rainbowPhase === "spell") {
+    prompt.textContent = `${icon} Complete the word: _${word.slice(1).toUpperCase()}`;
+    narration = `Which letter completes ${word}?`;
+  } else {
+    const sequence = alphabetSequence(18 + rainbowIndex);
+    prompt.textContent = `Find the missing letter: ${sequence.join("  ")}`;
+    narration = `Find the missing letter: ${sequence.map((item) => item === "_" ? "blank" : item).join(", ")}.`;
+  }
+  const choices = shuffleChoices([0, 1, 2].map((offset) => rainbowLessons[(rainbowIndex + offset) % rainbowLessons.length]));
+  choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", rainbowPhase === "match" ? choice[1] : choice[0]);
+    if (rainbowPhase === "match") {
+      const picture = document.createElement("span");
+      picture.textContent = choice[2];
+      button.append(picture, document.createTextNode(choice[1]));
+    } else {
+      button.classList.add("letter-choice");
+      button.textContent = choice[0];
+    }
+    button.addEventListener("click", () => {
+      if (choice[0] !== letter) {
+        feedback.textContent = "Almost! Try another one.";
+        playTone(190, 0.12);
+        speakNarration(feedback.textContent);
+        return;
+      }
+      button.classList.add("correct");
+      options.querySelectorAll("button").forEach((option) => { option.disabled = true; });
+      playTone(720, 0.14);
+      if (rainbowPhase === "sequence") {
+        rainbowRestored.add(letter);
+        localStorage.setItem("abcRainbowRestored", JSON.stringify([...rainbowRestored]));
+        if (!completed.has(letter)) {
+          completed.add(letter);
+          stars += 1;
+        }
+        updateProgress();
+        rainbowPhase = "restored";
+        renderRainbowStory();
+      } else {
+        feedback.textContent = rainbowPhase === "match" ? `Yes! ${letter} is for ${word}!` : `You spelled ${word}!`;
+        next.textContent = rainbowPhase === "match" ? "Spell the word" : "Find the missing letter";
+        next.hidden = false;
+        speakNarration(feedback.textContent);
+      }
+    });
+    options.appendChild(button);
+  });
+  speakNarration(narration);
+}
+
+function showRainbowSuccess() {
+  updateRainbowArt();
+  const art = document.querySelector("#rainbowArt").cloneNode(true);
+  art.removeAttribute("id");
+  document.querySelector("#rainbowSuccessArt").replaceChildren(art);
+  document.querySelector("#rainbowModal").hidden = true;
+  document.querySelector("#rainbowSuccessModal").hidden = false;
+  speakNarration("Hooray! You found the missing letters and brought all the colours back. The rainbow shines again!");
+}
+
+document.querySelector("#rainbowNext").addEventListener("click", () => {
+  if (rainbowPhase === "intro") rainbowPhase = "match";
+  else if (rainbowPhase === "match") rainbowPhase = "spell";
+  else if (rainbowPhase === "spell") rainbowPhase = "sequence";
+  else if (rainbowPhase === "restored") {
+    rainbowIndex = rainbowLessons.findIndex(([letter]) => !rainbowRestored.has(letter));
+    if (rainbowIndex === -1) {
+      showRainbowSuccess();
+      return;
+    }
+    rainbowPhase = "match";
+  }
+  renderRainbowStory();
+});
+document.querySelector("#closeRainbow").addEventListener("click", openHome);
+document.querySelector("#closeRainbowSuccess").addEventListener("click", openHome);
+document.querySelector("#rainbowSuccessContinue").addEventListener("click", () => {
+  document.querySelector("#rainbowSuccessModal").hidden = true;
+  openChapter(4);
+});
+
+const castleGuides = [
+  { id: "leo", image: "benny.png", name: "Benny the lion" },
+  { id: "luna", image: "fifi.png", name: "Fifi the owl" },
+  { id: "poppy", image: "ruby.png", name: "Ruby the bunny" }
+];
+let castleIndex = 0;
+let castlePhase = "intro";
+
+function openCastleStory() {
+  castleIndex = letters.findIndex(([letter]) => !castleAnswers.has(letter));
+  if (castleIndex === -1) {
+    showCertificate();
+    return;
+  }
+  castlePhase = "intro";
+  document.querySelector("#castleModal").hidden = false;
+  renderCastleStory();
+}
+
+function renderCastleStory() {
+  const [letter, word] = letters[castleIndex];
+  const guide = castleGuides[castleIndex % castleGuides.length];
+  const portrait = document.querySelector("#castleGuide");
+  portrait.src = `assets/images/${guide.image}`;
+  portrait.alt = guide.name;
+  const copy = document.querySelector("#castleCopy");
+  const activity = document.querySelector("#castleActivity");
+  const prompt = document.querySelector("#castlePrompt");
+  const options = document.querySelector("#castleOptions");
+  const feedback = document.querySelector("#castleFeedback");
+  const next = document.querySelector("#castleNext");
+  document.querySelector("#castleProgress").textContent = `${letters.filter(([item]) => castleAnswers.has(item)).length} of 26 letters answered`;
+  feedback.textContent = "";
+  options.replaceChildren();
+  activity.hidden = castlePhase !== "question";
+  next.hidden = false;
+  if (castlePhase === "intro") {
+    copy.textContent = "Benny, Fifi and Ruby are waiting at Alphabet Castle! Help them solve a challenge for every letter from A to Z to become an Alphabet Champion.";
+    next.textContent = castleAnswers.size ? "Continue the challenge" : "Begin the challenge";
+    speakNarration(copy.textContent, guide.id);
+    return;
+  }
+  if (castlePhase === "solved") {
+    copy.textContent = `Wonderful! ${letter} is for ${word}!`;
+    next.textContent = letters.every(([item]) => castleAnswers.has(item)) ? "Receive your certificate!" : "Next letter";
+    speakNarration(copy.textContent, guide.id);
+    return;
+  }
+
+  copy.textContent = `Alphabet challenge · Letter ${castleIndex + 1} of 26`;
+  next.hidden = true;
+  const type = castleIndex % 3;
+  let narration;
+  if (type === 0) {
+    prompt.textContent = `Which picture starts with ${letter}?`;
+    narration = prompt.textContent;
+  } else if (type === 1) {
+    prompt.textContent = `Which lowercase letter matches ${letter}?`;
+    narration = prompt.textContent;
+  } else {
+    const sequence = alphabetSequence(castleIndex);
+    prompt.textContent = `Find the missing letter: ${sequence.join("  ")}`;
+    narration = `Find the missing letter: ${sequence.map((item) => item === "_" ? "blank" : item).join(", ")}.`;
+  }
+  const choices = shuffleChoices([0, 1, 2].map((offset) => letters[(castleIndex + offset) % letters.length]));
+  choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    if (type === 0) {
+      const picture = document.createElement("span");
+      picture.textContent = choice[2];
+      button.append(picture, document.createTextNode(choice[1]));
+      button.setAttribute("aria-label", choice[1]);
+    } else {
+      const displayed = type === 1 ? choice[0].toLowerCase() : choice[0];
+      button.classList.add("letter-choice");
+      button.textContent = displayed;
+      button.setAttribute("aria-label", type === 1 ? `lowercase ${displayed}` : displayed);
+    }
+    button.addEventListener("click", () => {
+      if (choice[0] !== letter) {
+        feedback.textContent = "Nice try! Choose another answer.";
+        playTone(190, 0.12);
+        speakNarration(feedback.textContent, guide.id);
+        return;
+      }
+      castleAnswers.add(letter);
+      localStorage.setItem("abcCastleAnswers", JSON.stringify([...castleAnswers]));
+      updateHomeProgress();
+      playTone(720, 0.14);
+      castlePhase = "solved";
+      renderCastleStory();
+    });
+    options.appendChild(button);
+  });
+  speakNarration(narration, guide.id);
+}
+
+function showCertificate() {
+  document.querySelector("#castleModal").hidden = true;
+  document.querySelector("#castleCertificate").hidden = false;
+  updateHomeProgress();
+  speakNarration("Hooray! You completed the whole alphabet! You are an Alphabet Champion!");
+}
+
+document.querySelector("#castleNext").addEventListener("click", () => {
+  if (castlePhase === "intro") castlePhase = "question";
+  else if (castlePhase === "solved") {
+    castleIndex = letters.findIndex(([letter]) => !castleAnswers.has(letter));
+    if (castleIndex === -1) {
+      showCertificate();
+      return;
+    }
+    castlePhase = "question";
+  }
+  renderCastleStory();
+});
+document.querySelector("#closeCastle").addEventListener("click", openHome);
+document.querySelector("#closeCertificate").addEventListener("click", openHome);
+document.querySelector("#certificateHome").addEventListener("click", openHome);
+document.querySelector("#printCertificate").addEventListener("click", () => {
+  document.body.classList.add("printing-certificate");
+  try {
+    window.print();
+  } finally {
+    document.body.classList.remove("printing-certificate");
+  }
 });
 
 document.querySelector("#gameButton").addEventListener("click", () =>

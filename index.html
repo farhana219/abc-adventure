@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=40" />
+    <link rel="stylesheet" href="style.css?v=41" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -285,6 +285,78 @@
       <button class="teacher-confirm" id="treasureSuccessContinue" type="button">Continue to Rainbow Mountain →</button>
     </section>
 
+    <section class="village-modal rainbow-modal" id="rainbowModal" aria-labelledby="rainbowTitle" hidden>
+      <button class="close-card" id="closeRainbow" type="button" aria-label="Close Rainbow Mountain story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <div class="village-header">
+        <img src="assets/images/benny.png" alt="Benny the lion" />
+        <div><p class="eyebrow">Chapter 4 · Rainbow Mountain</p><h2 id="rainbowTitle">Bring Back the Rainbow</h2></div>
+      </div>
+      <p class="village-copy" id="rainbowCopy" aria-live="polite"></p>
+      <svg class="rainbow-art" id="rainbowArt" viewBox="0 0 320 165" role="img" aria-label="Rainbow colours restored so far"></svg>
+      <div class="village-progress rainbow-progress" id="rainbowProgress" aria-label="Rainbow letter progress"></div>
+      <div class="village-activity" id="rainbowActivity" hidden>
+        <p class="village-prompt" id="rainbowPrompt"></p>
+        <div class="village-options" id="rainbowOptions"></div>
+      </div>
+      <p class="village-feedback" id="rainbowFeedback" role="status"></p>
+      <button class="teacher-confirm" id="rainbowNext" type="button">Restore the rainbow</button>
+    </section>
+
+    <section class="badge-modal" id="rainbowSuccessModal" aria-labelledby="rainbowSuccessTitle" hidden>
+      <button class="close-card" id="closeRainbowSuccess" type="button" aria-label="Close rainbow story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <p class="eyebrow">Chapter 4 complete</p>
+      <h2 id="rainbowSuccessTitle">The rainbow shines again!</h2>
+      <div class="story-scene rainbow-success-scene">
+        <img class="story-scene-background" src="assets/images/alphabet-island-map.png" alt="The magical island" />
+        <div id="rainbowSuccessArt" aria-hidden="true"></div>
+        <img class="story-scene-guide" src="assets/images/benny.png" alt="Benny celebrating" />
+      </div>
+      <p class="story-dialogue">“Hooray! You found the missing letters and brought all the colours back. The rainbow shines again!”</p>
+      <button class="teacher-confirm" id="rainbowSuccessContinue" type="button">Continue to Alphabet Castle →</button>
+    </section>
+
+    <section class="village-modal castle-modal" id="castleModal" aria-labelledby="castleTitle" hidden>
+      <button class="close-card" id="closeCastle" type="button" aria-label="Close Alphabet Castle challenge">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <div class="village-header">
+        <img id="castleGuide" src="assets/images/benny.png" alt="Benny the lion" />
+        <div><p class="eyebrow">Chapter 5 · Alphabet Castle</p><h2 id="castleTitle">The Final Alphabet Challenge</h2></div>
+      </div>
+      <p class="village-copy" id="castleCopy" aria-live="polite"></p>
+      <p class="castle-progress" id="castleProgress" aria-live="polite"></p>
+      <div class="village-activity" id="castleActivity" hidden>
+        <p class="village-prompt" id="castlePrompt"></p>
+        <div class="village-options" id="castleOptions"></div>
+      </div>
+      <p class="village-feedback" id="castleFeedback" role="status"></p>
+      <button class="teacher-confirm" id="castleNext" type="button">Begin the challenge</button>
+    </section>
+
+    <section class="badge-modal certificate-modal" id="castleCertificate" aria-labelledby="certificateTitle" hidden>
+      <button class="close-card" id="closeCertificate" type="button" aria-label="Close certificate">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <div class="certificate">
+        <p class="certificate-kicker">ABC Adventure · Certificate of Achievement</p>
+        <h2 id="certificateTitle">Alphabet Champion!</h2>
+        <div class="certificate-friends">
+          <img src="assets/images/benny.png" alt="Benny" />
+          <img src="assets/images/fifi.png" alt="Fifi" />
+          <img src="assets/images/ruby.png" alt="Ruby" />
+        </div>
+        <p>Presented to</p>
+        <div class="certificate-name" aria-label="Space to write your name"></div>
+        <p>for completing the final A–Z alphabet adventure!</p>
+        <div class="certificate-stars" aria-label="Celebration stars">★ ★ ★</div>
+        <strong>Benny, Fifi and Ruby are so proud of you!</strong>
+      </div>
+      <div class="certificate-actions">
+        <button class="teacher-confirm" id="printCertificate" type="button">Print certificate</button>
+        <button class="teacher-confirm" id="certificateHome" type="button">Back to the island</button>
+      </div>
+    </section>
+
     <section class="teacher-modal" id="teacherModal" aria-labelledby="teacherTitle" hidden>
       <button class="close-card" id="closeTeacher" type="button" aria-label="Close teacher selection">×</button>
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
@@ -327,6 +399,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=40"></script>
+    <script src="script.js?v=41"></script>
   </body>
 </html>
