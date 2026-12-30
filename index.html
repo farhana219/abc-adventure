@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=42" />
+    <link rel="stylesheet" href="style.css?v=43" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -168,6 +168,28 @@
         <div class="game-options" id="gameOptions"></div>
       </div>
       <p class="game-result" id="gameResult" aria-live="polite"></p>
+    </section>
+
+    <section class="adventure-intro-modal" id="adventureIntroModal" aria-labelledby="adventureIntroTitle" hidden>
+      <div class="adventure-intro-video" role="img" aria-label="Animated chapter introduction">
+        <img class="adventure-intro-island" src="assets/images/alphabet-island-map.png" alt="" aria-hidden="true" />
+        <span class="intro-spark intro-spark-one" aria-hidden="true">✦</span>
+        <span class="intro-spark intro-spark-two" aria-hidden="true">★</span>
+        <img class="adventure-intro-guide" id="adventureIntroGuide" src="assets/images/benny.png" alt="" />
+        <div class="adventure-intro-caption">
+          <span class="eyebrow">Adventure intro</span>
+          <strong id="adventureIntroCaption">A new adventure is waiting!</strong>
+        </div>
+      </div>
+      <div class="adventure-intro-content">
+        <p class="eyebrow" id="adventureIntroKicker">Chapter 1</p>
+        <h2 id="adventureIntroTitle">Alphabet Forest</h2>
+        <p id="adventureIntroCopy">Let’s see what the island needs today!</p>
+        <div class="adventure-intro-progress" aria-label="Intro video progress">
+          <span></span>
+        </div>
+        <button class="teacher-confirm" id="adventureIntroSkip" type="button">Skip intro · Start adventure</button>
+      </div>
     </section>
 
     <section class="forest-story-modal" id="forestStoryModal" aria-labelledby="forestStoryTitle" hidden>
@@ -442,6 +464,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=44"></script>
+    <script src="script.js?v=45"></script>
   </body>
 </html>

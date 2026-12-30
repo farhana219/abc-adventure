@@ -2016,6 +2016,115 @@ button { font: inherit; }
   50% { transform: translateY(-14px) rotate(-4deg); }
 }
 
+.adventure-intro-modal {
+  width: min(720px, calc(100% - 24px));
+  position: fixed;
+  z-index: 140;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  border: 5px solid white;
+  border-radius: 32px;
+  background: #fffdf3;
+  box-shadow: 0 30px 100px rgba(27, 49, 82, .38), 0 0 0 100vmax rgba(31, 57, 65, .46);
+  text-align: center;
+}
+.adventure-intro-modal:not([hidden]) {
+  display: block;
+  animation: cardPop 220ms ease-out;
+}
+.adventure-intro-video {
+  position: relative;
+  height: clamp(210px, 34vw, 300px);
+  overflow: hidden;
+  background: linear-gradient(180deg, #bcecff, #eff9d7);
+}
+.adventure-intro-island {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: introIslandPan 6s ease-in-out both;
+}
+.adventure-intro-guide {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -16px;
+  width: clamp(120px, 22vw, 190px);
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 7px rgba(33, 55, 79, .28));
+  animation: introGuideArrive 6s ease-in-out both;
+}
+.adventure-intro-caption {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 18px;
+  display: grid;
+  gap: 3px;
+  width: min(82%, 430px);
+  padding: 11px 18px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 18px;
+  color: white;
+  background: rgba(36, 46, 88, .76);
+  transform: translateX(-50%);
+  animation: introCaptionReveal 6s ease-in-out both;
+}
+.adventure-intro-caption .eyebrow { margin: 0; color: #ffe98a; }
+.adventure-intro-caption strong { font-size: clamp(18px, 3vw, 25px); }
+.intro-spark {
+  position: absolute;
+  z-index: 3;
+  color: #fff4a6;
+  font-size: 30px;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, .75);
+  animation: introSparkle 1.2s ease-in-out infinite alternate;
+}
+.intro-spark-one { left: 18%; top: 22%; }
+.intro-spark-two { right: 18%; top: 16%; animation-delay: -.5s; }
+.adventure-intro-content { padding: 19px 24px 24px; }
+.adventure-intro-content h2 { margin: 0; color: #2d2b55; font-size: clamp(27px, 5vw, 40px); }
+.adventure-intro-content > p:not(.eyebrow) { margin: 6px auto 12px; color: #666782; }
+.adventure-intro-progress {
+  height: 8px;
+  margin: 0 auto 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e5e9f2;
+}
+.adventure-intro-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #54bfe8, #9b75d4, #ff8a55);
+  transform-origin: left;
+  animation: introProgress 5.2s linear both;
+}
+.adventure-intro-content .teacher-confirm { margin-top: 14px; }
+@keyframes introIslandPan {
+  from { transform: scale(1.12) translateX(-2%); }
+  to { transform: scale(1) translateX(2%); }
+}
+@keyframes introGuideArrive {
+  0%, 18% { opacity: 0; transform: translate(-50%, 28px) scale(.82); }
+  38%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 1; transform: translate(-50%, -3px) scale(1.03); }
+}
+@keyframes introCaptionReveal {
+  0%, 25% { opacity: 0; transform: translate(-50%, 12px); }
+  40%, 100% { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes introSparkle {
+  to { transform: scale(1.35) rotate(18deg); opacity: .55; }
+}
+@keyframes introProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
 .game-modal {
   width: min(620px, calc(100% - 24px));
   min-height: 430px;

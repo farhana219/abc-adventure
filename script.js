@@ -64,6 +64,8 @@ let musicStep = 0;
 let selectedTeacher = JSON.parse(localStorage.getItem("abcTeacher") || "null");
 let pendingTeacher = null;
 let pendingAdventureAction = null;
+let adventureIntroTimer = null;
+let adventureIntroVersion = 0;
 let parentChallengeAnswer = null;
 let cloudUser = null;
 let cloudProfileId = null;
@@ -78,21 +80,22 @@ const childrenMelody = [
   261.63, 329.63, 392.00, 523.25,
   440.00, 392.00, 329.63, 293.66
 ];
+const musicBass = [130.81, 130.81, 146.83, 146.83, 164.81, 164.81, 196, 196];
 
-function playMusicNote(frequency) {
+function playMusicNote(frequency, volume = 0.022, type = "triangle", duration = 0.44) {
   if (!musicContext || !soundEnabled) return;
   const now = musicContext.currentTime;
   const oscillator = musicContext.createOscillator();
   const gain = musicContext.createGain();
-  oscillator.type = "triangle";
+  oscillator.type = type;
   oscillator.frequency.value = frequency;
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.018, now + 0.04);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   oscillator.connect(gain);
   gain.connect(musicContext.destination);
   oscillator.start(now);
-  oscillator.stop(now + 0.48);
+  oscillator.stop(now + duration + 0.02);
 }
 
 function startBackgroundMusic() {
@@ -105,10 +108,14 @@ function startBackgroundMusic() {
   if (musicContext.state === "suspended") musicContext.resume();
   if (musicTimer) return;
   playMusicNote(childrenMelody[musicStep]);
+  playMusicNote(musicBass[Math.floor(musicStep / 2) % musicBass.length], 0.008, "sine", 0.8);
   musicTimer = setInterval(() => {
     musicStep = (musicStep + 1) % childrenMelody.length;
     playMusicNote(childrenMelody[musicStep]);
-  }, 520);
+    if (musicStep % 2 === 0) {
+      playMusicNote(musicBass[Math.floor(musicStep / 2) % musicBass.length], 0.008, "sine", 0.8);
+    }
+  }, 480);
 }
 
 function stopBackgroundMusic() {
@@ -292,7 +299,48 @@ function showTutorial(type, action) {
   speakNarration(`${tutorial.title}. ${tutorial.text}`);
 }
 
+const adventureIntroCopy = [
+  "Benny, Fifi or Ruby has a special mission for you!",
+  "A friendly delivery is waiting in the village!",
+  "Ruby found a secret clue. Let’s search for treasure!",
+  "The rainbow is fading. Let’s bring back its colours!",
+  "The final alphabet challenge is ready at the castle!"
+];
+
+function finishAdventureIntro(version, action) {
+  if (version !== adventureIntroVersion) return;
+  clearTimeout(adventureIntroTimer);
+  adventureIntroTimer = null;
+  document.querySelector("#adventureIntroModal").hidden = true;
+  action();
+}
+
+function showAdventureIntro(index, action) {
+  const modal = document.querySelector("#adventureIntroModal");
+  const guide = document.querySelector("#adventureIntroGuide");
+  const guideFiles = { leo: "benny.png", luna: "fifi.png", poppy: "ruby.png" };
+  const guideNames = { leo: "Benny", luna: "Fifi", poppy: "Ruby" };
+  const teacherId = selectedTeacher?.id || "leo";
+  const version = ++adventureIntroVersion;
+
+  clearTimeout(adventureIntroTimer);
+  document.querySelector("#adventureIntroKicker").textContent = `Chapter ${index + 1} · Intro`;
+  document.querySelector("#adventureIntroTitle").textContent = chapterNames[index];
+  document.querySelector("#adventureIntroCopy").textContent = adventureIntroCopy[index];
+  document.querySelector("#adventureIntroCaption").textContent =
+    `${guideNames[teacherId]} is taking you to ${chapterNames[index]}!`;
+  guide.src = `assets/images/${guideFiles[teacherId]}`;
+  guide.alt = `${guideNames[teacherId]} introducing ${chapterNames[index]}`;
+  modal.hidden = false;
+  stopNarration();
+  speakNarration(`${chapterNames[index]}! ${adventureIntroCopy[index]}`, teacherId);
+  adventureIntroTimer = setTimeout(() => finishAdventureIntro(version, action), 5200);
+}
+
 function openHome() {
+  adventureIntroVersion += 1;
+  clearTimeout(adventureIntroTimer);
+  adventureIntroTimer = null;
   stopNarration();
   replayChapter = null;
   replayProgress = new Set();
@@ -308,6 +356,7 @@ function openHome() {
   document.querySelector("#rainbowSuccessModal").hidden = true;
   document.querySelector("#castleModal").hidden = true;
   document.querySelector("#castleCertificate").hidden = true;
+  document.querySelector("#adventureIntroModal").hidden = true;
   forestLessonOpen = false;
   homeView.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -341,23 +390,14 @@ const chapterNames = [
 function openChapter(index, replay = false) {
   if (!replay) replayChapter = null;
   activeChapter = index;
-  if (index === 0) {
-    openForestStory();
-    return;
-  }
-  if (index === 1) {
-    openVillageStory();
-    return;
-  }
-  if (index === 2) {
-    openTreasureStory();
-    return;
-  }
-  if (index === 3) {
-    openRainbowStory();
-    return;
-  }
-  if (index === 4) openCastleStory();
+  const chapterAction = [
+    openForestStory,
+    openVillageStory,
+    openTreasureStory,
+    openRainbowStory,
+    openCastleStory
+  ][index];
+  if (chapterAction) showAdventureIntro(index, chapterAction);
 }
 
 function chapterProgress(index, savedProgress) {
@@ -959,6 +999,16 @@ document.querySelector("#tutorialStart").addEventListener("click", () => {
   const action = pendingTutorialAction;
   pendingTutorialAction = null;
   if (action) action();
+});
+document.querySelector("#adventureIntroSkip").addEventListener("click", () => {
+  const action = [
+    openForestStory,
+    openVillageStory,
+    openTreasureStory,
+    openRainbowStory,
+    openCastleStory
+  ][activeChapter];
+  if (action) finishAdventureIntro(adventureIntroVersion, action);
 });
 document.querySelector("#resetButton").addEventListener("click", () => {
   openParentArea();
