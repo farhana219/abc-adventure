@@ -644,6 +644,64 @@ button { font: inherit; }
 .village-options button span { display: block; font-size: 29px; }
 .village-feedback { min-height: 24px; margin: 10px 0; color: #3f7d4f; font-weight: 900; }
 .village-next { max-width: 100%; }
+.treasure-modal {
+  background: radial-gradient(circle at 90% 15%, rgba(255, 206, 93, .38), transparent 28%),
+    linear-gradient(160deg, #fffdf3, #fff1d2);
+}
+.treasure-progress span.delivered { background: #ffe797; border-color: #e6ad3e; color: #765315; }
+.treasure-modal .village-options button { min-width: 62px; font: bold 30px Georgia, serif; }
+.treasure-next { max-width: 100%; }
+.treasure-success-scene .story-scene-guide { left: 32%; }
+.treasure-chest {
+  position: absolute;
+  right: 15%;
+  bottom: 12px;
+  width: 105px;
+  height: 94px;
+  filter: drop-shadow(0 5px 4px rgba(52, 33, 11, .35));
+}
+.treasure-lid {
+  position: absolute;
+  left: 0;
+  bottom: 52px;
+  width: 100%;
+  height: 37px;
+  border: 5px solid #8a4c1b;
+  border-radius: 40px 40px 8px 8px;
+  background: #e3a342;
+  transform-origin: 10% 100%;
+  transform: rotate(-35deg);
+  animation: treasureOpen .8s ease-out both;
+}
+.treasure-box {
+  position: absolute;
+  inset: auto 0 0;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 5px solid #8a4c1b;
+  border-radius: 8px 8px 18px 18px;
+  background: linear-gradient(90deg, #d39236 0 35%, #f9cf5a 35% 65%, #d39236 65%);
+  color: #fff3a4;
+  font-size: 30px;
+}
+.treasure-sparkles {
+  position: absolute;
+  z-index: 1;
+  bottom: 55px;
+  left: -30px;
+  width: 170px;
+  color: #fff6a1;
+  font-size: 25px;
+  font-weight: 900;
+  text-shadow: 0 2px 6px #b16b00, 0 0 15px #fff8ac;
+  animation: treasureSparkle 1.4s ease-in-out infinite alternate;
+}
+@keyframes treasureOpen { from { transform: rotate(0); } to { transform: rotate(-35deg); } }
+@keyframes treasureSparkle { from { transform: translateY(3px) scale(.9); } to { transform: translateY(-8px) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) {
+  .treasure-lid, .treasure-sparkles { animation: none; }
+}
 @media (max-width: 600px) {
   .badge-modal, .village-modal { padding: 20px 14px; }
   .village-header { gap: 8px; }
@@ -652,6 +710,7 @@ button { font: inherit; }
   .village-copy { font-size: 14px; }
   .village-progress span { width: 38px; height: 38px; font-size: 20px; }
   .village-options button { min-width: 78px; min-height: 64px; }
+  .treasure-chest { right: 10%; transform: scale(.8); transform-origin: bottom right; }
 }
 
 .teacher-guide {

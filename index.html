@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=39" />
+    <link rel="stylesheet" href="style.css?v=40" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -247,6 +247,44 @@
       <button class="teacher-confirm" id="villageSuccessContinue" type="button">Continue to Treasure Island →</button>
     </section>
 
+    <section class="village-modal treasure-modal" id="treasureModal" aria-labelledby="treasureTitle" hidden>
+      <button class="close-card" id="closeTreasure" type="button" aria-label="Close Treasure Island story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <div class="village-header">
+        <img src="assets/images/ruby.png" alt="Ruby the bunny" />
+        <div>
+          <p class="eyebrow">Chapter 3 · Treasure Island</p>
+          <h2 id="treasureTitle">Ruby and the Secret Treasure</h2>
+        </div>
+      </div>
+      <p class="village-copy" id="treasureCopy" aria-live="polite"></p>
+      <div class="village-progress treasure-progress" id="treasureProgress" aria-label="Treasure clue progress"></div>
+      <div class="village-activity" id="treasureActivity" hidden>
+        <p class="village-prompt" id="treasurePrompt"></p>
+        <div class="village-options" id="treasureOptions"></div>
+      </div>
+      <p class="village-feedback" id="treasureFeedback" role="status"></p>
+      <button class="teacher-confirm treasure-next" id="treasureNext" type="button">Explore the map</button>
+    </section>
+
+    <section class="badge-modal" id="treasureSuccessModal" aria-labelledby="treasureSuccessTitle" hidden>
+      <button class="close-card" id="closeTreasureSuccess" type="button" aria-label="Close treasure story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <p class="eyebrow">Chapter 3 complete</p>
+      <h2 id="treasureSuccessTitle">The secret treasure is yours!</h2>
+      <div class="story-scene treasure-success-scene">
+        <img class="story-scene-background" src="assets/images/alphabet-island-map.png" alt="Ruby's magical treasure island" />
+        <img class="story-scene-guide" src="assets/images/ruby.png" alt="Ruby celebrating" />
+        <div class="treasure-chest" aria-label="An open treasure chest filled with magical alphabet stars" role="img">
+          <span class="treasure-sparkles" aria-hidden="true">✦ M ✨ R ✦</span>
+          <span class="treasure-lid" aria-hidden="true"></span>
+          <span class="treasure-box" aria-hidden="true">★</span>
+        </div>
+      </div>
+      <p class="story-dialogue">“We did it! The treasure chest is open! Look at all the magical alphabet stars!”</p>
+      <button class="teacher-confirm" id="treasureSuccessContinue" type="button">Continue to Rainbow Mountain →</button>
+    </section>
+
     <section class="teacher-modal" id="teacherModal" aria-labelledby="teacherTitle" hidden>
       <button class="close-card" id="closeTeacher" type="button" aria-label="Close teacher selection">×</button>
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
@@ -289,6 +327,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=39"></script>
+    <script src="script.js?v=40"></script>
   </body>
 </html>

@@ -51,6 +51,7 @@ let forestLessonOpen = false;
 let soundEnabled = true;
 let completed = new Set(JSON.parse(localStorage.getItem("abcCompleted") || "[]"));
 let villageDeliveries = new Set(JSON.parse(localStorage.getItem("abcVillageDeliveries") || "[]"));
+let treasureClues = new Set(JSON.parse(localStorage.getItem("abcTreasureClues") || "[]"));
 let stars = Number(localStorage.getItem("abcStars") || 0);
 let musicContext = null;
 let musicTimer = null;
@@ -287,6 +288,8 @@ function openHome() {
   document.querySelector("#forestBadgeModal").hidden = true;
   document.querySelector("#villageModal").hidden = true;
   document.querySelector("#villageSuccessModal").hidden = true;
+  document.querySelector("#treasureModal").hidden = true;
+  document.querySelector("#treasureSuccessModal").hidden = true;
   forestLessonOpen = false;
   homeView.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -325,6 +328,10 @@ function openChapter(index) {
   }
   if (index === 1) {
     openVillageStory();
+    return;
+  }
+  if (index === 2) {
+    openTreasureStory();
     return;
   }
   forestLessonOpen = false;
@@ -522,6 +529,7 @@ function arePreviousChaptersComplete(chapterIndex) {
 function resetProgress() {
   completed = new Set();
   villageDeliveries = new Set();
+  treasureClues = new Set();
   stars = 0;
   activeLetter = null;
   learningCard.hidden = true;
@@ -532,6 +540,7 @@ function resetProgress() {
   localStorage.removeItem("abcBadgeForest");
   localStorage.removeItem("abcForestChallenge");
   localStorage.removeItem("abcVillageDeliveries");
+  localStorage.removeItem("abcTreasureClues");
   selectedTeacher = null;
   pendingTeacher = null;
   openHome();
@@ -965,6 +974,15 @@ const villageLessons = [
 let villageIndex = 0;
 let villagePhase = "intro";
 
+function shuffleChoices(items) {
+  const choices = [...items];
+  for (let index = choices.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [choices[index], choices[swap]] = [choices[swap], choices[index]];
+  }
+  return choices;
+}
+
 function openVillageStory() {
   villageIndex = villageLessons.findIndex(({ letter }) => !villageDeliveries.has(letter));
   if (villageIndex === -1) {
@@ -1017,11 +1035,7 @@ function renderVillageStory() {
 
   copy.textContent = `Package ${villageIndex + 1} of 6 · Help Fifi with the letter ${lesson.letter}.`;
   next.hidden = true;
-  const choices = [0, 1, 2].map((offset) => villageLessons[(villageIndex + offset) % villageLessons.length]);
-  for (let index = choices.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    [choices[index], choices[swap]] = [choices[swap], choices[index]];
-  }
+  const choices = shuffleChoices([0, 1, 2].map((offset) => villageLessons[(villageIndex + offset) % villageLessons.length]));
   if (villagePhase === "match") {
     prompt.textContent = `Which picture starts with ${lesson.letter}?`;
   } else if (villagePhase === "spell") {
@@ -1102,6 +1116,148 @@ document.querySelector("#closeVillageSuccess").addEventListener("click", openHom
 document.querySelector("#villageSuccessContinue").addEventListener("click", () => {
   document.querySelector("#villageSuccessModal").hidden = true;
   openChapter(2);
+});
+
+const treasureLessons = letters.slice(12, 18);
+let treasureIndex = 0;
+let treasurePhase = "intro";
+
+function openTreasureStory() {
+  treasureIndex = treasureLessons.findIndex(([letter]) => !treasureClues.has(letter));
+  if (treasureIndex === -1) {
+    showTreasureSuccess();
+    return;
+  }
+  treasurePhase = "intro";
+  document.querySelector("#treasureModal").hidden = false;
+  renderTreasureStory();
+}
+
+function renderTreasureStory() {
+  const [letter, word, icon] = treasureLessons[treasureIndex];
+  const progress = document.querySelector("#treasureProgress");
+  progress.replaceChildren();
+  treasureLessons.forEach(([clueLetter], index) => {
+    const marker = document.createElement("span");
+    const solved = treasureClues.has(clueLetter);
+    marker.textContent = solved ? `${clueLetter}✓` : clueLetter;
+    marker.classList.toggle("delivered", solved);
+    marker.classList.toggle("current", index === treasureIndex && !solved);
+    marker.setAttribute("aria-label", `${clueLetter}: ${solved ? "clue solved" : "clue not solved"}`);
+    progress.appendChild(marker);
+  });
+
+  const copy = document.querySelector("#treasureCopy");
+  const activity = document.querySelector("#treasureActivity");
+  const prompt = document.querySelector("#treasurePrompt");
+  const options = document.querySelector("#treasureOptions");
+  const feedback = document.querySelector("#treasureFeedback");
+  const next = document.querySelector("#treasureNext");
+  feedback.textContent = "";
+  options.replaceChildren();
+  activity.hidden = treasurePhase === "intro" || treasurePhase === "solved";
+  next.hidden = false;
+
+  if (treasurePhase === "intro") {
+    copy.textContent = "Ruby found an old treasure map! The chest can only open when we solve its alphabet clues. Help Ruby find the letters M to R!";
+    next.textContent = treasureClues.size ? "Continue the treasure hunt" : "Explore Ruby's map";
+    speakNarration(copy.textContent, "poppy");
+    return;
+  }
+  if (treasurePhase === "solved") {
+    copy.textContent = `You solved the ${letter} clue! ${letter} is for ${word}. The treasure chest is getting closer!`;
+    next.textContent = treasureLessons.every(([clueLetter]) => treasureClues.has(clueLetter))
+      ? "Open the treasure chest!" : "Find the next clue";
+    speakNarration(copy.textContent, "poppy");
+    return;
+  }
+
+  copy.textContent = `Treasure clue ${treasureIndex + 1} of 6 · ${letter} is for ${word} ${icon}`;
+  next.hidden = true;
+  let narration;
+  if (treasurePhase === "identify") {
+    prompt.textContent = `Find the uppercase letter ${letter} on Ruby's map.`;
+    narration = prompt.textContent;
+  } else if (treasurePhase === "lowercase") {
+    prompt.textContent = `Which lowercase letter matches ${letter}?`;
+    narration = prompt.textContent;
+  } else if (treasurePhase === "missing") {
+    const alphabetIndex = letters.findIndex(([item]) => item === letter);
+    prompt.textContent = `Which letter is missing? ${letters[alphabetIndex - 1][0]}  _  ${letters[alphabetIndex + 1][0]}`;
+    narration = `Which letter is missing? ${letters[alphabetIndex - 1][0]}, blank, ${letters[alphabetIndex + 1][0]}.`;
+  } else {
+    prompt.textContent = `${icon} Complete the word: _${word.slice(1).toUpperCase()}`;
+    narration = `Which letter completes ${word}?`;
+  }
+
+  const choices = shuffleChoices([0, 1, 2].map((offset) => treasureLessons[(treasureIndex + offset) % treasureLessons.length][0]));
+  choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    const displayed = treasurePhase === "lowercase" ? choice.toLowerCase() : choice;
+    button.textContent = displayed;
+    button.setAttribute("aria-label", treasurePhase === "lowercase" ? `lowercase ${displayed}` : displayed);
+    button.addEventListener("click", () => {
+      if (choice !== letter) {
+        feedback.textContent = "Almost! Look at the clue and try again.";
+        playTone(190, 0.12);
+        speakNarration(feedback.textContent, "poppy");
+        return;
+      }
+      button.classList.add("correct");
+      options.querySelectorAll("button").forEach((option) => { option.disabled = true; });
+      playTone(720, 0.14);
+      if (treasurePhase === "word") {
+        treasureClues.add(letter);
+        localStorage.setItem("abcTreasureClues", JSON.stringify([...treasureClues]));
+        if (!completed.has(letter)) {
+          completed.add(letter);
+          stars += 1;
+        }
+        updateProgress();
+        treasurePhase = "solved";
+        renderTreasureStory();
+      } else {
+        feedback.textContent = treasurePhase === "lowercase"
+          ? `Yes! ${letter} matches ${letter.toLowerCase()}!`
+          : `Yes! You found ${letter}!`;
+        next.textContent = treasurePhase === "identify" ? "Match the little letter"
+          : treasurePhase === "lowercase" ? "Find the missing letter" : "Solve the word puzzle";
+        next.hidden = false;
+        speakNarration(feedback.textContent, "poppy");
+      }
+    });
+    options.appendChild(button);
+  });
+  speakNarration(narration, "poppy");
+}
+
+function showTreasureSuccess() {
+  document.querySelector("#treasureModal").hidden = true;
+  document.querySelector("#treasureSuccessModal").hidden = false;
+  speakNarration("We did it! The treasure chest is open! Look at all the magical alphabet stars!", "poppy");
+}
+
+document.querySelector("#treasureNext").addEventListener("click", () => {
+  if (treasurePhase === "intro") treasurePhase = "identify";
+  else if (treasurePhase === "identify") treasurePhase = "lowercase";
+  else if (treasurePhase === "lowercase") treasurePhase = "missing";
+  else if (treasurePhase === "missing") treasurePhase = "word";
+  else if (treasurePhase === "solved") {
+    treasureIndex = treasureLessons.findIndex(([letter]) => !treasureClues.has(letter));
+    if (treasureIndex === -1) {
+      showTreasureSuccess();
+      return;
+    }
+    treasurePhase = "identify";
+  }
+  renderTreasureStory();
+});
+document.querySelector("#closeTreasure").addEventListener("click", openHome);
+document.querySelector("#closeTreasureSuccess").addEventListener("click", openHome);
+document.querySelector("#treasureSuccessContinue").addEventListener("click", () => {
+  document.querySelector("#treasureSuccessModal").hidden = true;
+  openChapter(3);
 });
 
 document.querySelector("#gameButton").addEventListener("click", () =>
