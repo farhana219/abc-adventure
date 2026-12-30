@@ -1,11 +1,11 @@
-const CACHE_NAME = "abc-adventure-v8";
+const CACHE_NAME = "abc-adventure-v26";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./assets/images/icon.svg"
+  "./assets/images/icon.svg?v=2"
 ];
 
 self.addEventListener("install", (event) => {

@@ -7,9 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=43" />
+    <link rel="stylesheet" href="style.css?v=50" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -35,9 +35,9 @@
       </button>
 
       <nav class="top-actions" aria-label="Game controls">
-        <button class="teacher-current" id="teacherButton" type="button" aria-label="Choose your teacher">
+        <button class="teacher-current" id="teacherButton" type="button" aria-label="Choose your character">
           <span id="teacherIcon" aria-hidden="true">＋</span>
-          <span id="teacherName">Teacher</span>
+          <span id="teacherName">Character</span>
         </button>
         <button class="icon-button reset-button" id="resetButton" type="button" aria-label="Reset learning progress" title="Reset progress">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -47,11 +47,6 @@
         <button class="icon-button parent-button" id="parentButton" type="button" aria-label="Open parent area" title="Parent area">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3 20 6v5c0 5.2-3.4 8.4-8 10-4.6-1.6-8-4.8-8-10V6l8-3Zm0 5v4m0 4h.01" />
-          </svg>
-        </button>
-        <button class="icon-button game-button" id="gameButton" type="button" aria-label="Open mini-game">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 10h8a5 5 0 0 1 4.8 6.3l-.6 2A2 2 0 0 1 18 20l-2-2H8l-2 2a2 2 0 0 1-2.2-1.7l-.6-2A5 5 0 0 1 8 10Zm1 3v3m-1.5-1.5h3M16 13.5h.01M18 15.5h.01" />
           </svg>
         </button>
         <button class="icon-button" id="soundButton" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">
@@ -236,7 +231,7 @@
         <img class="story-scene-guide" id="forestSuccessGuide" src="assets/images/benny.png" alt="Benny celebrating" />
       </div>
       <p class="story-dialogue">“Hooray! You found the missing letters! The forest is magical again!”</p>
-      <p class="story-reward">🌳 Forest Explorer badge &nbsp; ★ ★ ★</p>
+      <p class="story-reward">🌳 Forest Explorer badge <span class="badge-reward-stars" aria-label="Three stars">★ ★ ★</span></p>
       <button class="teacher-confirm" id="forestBadgeContinue" type="button">Continue to Animal Village →</button>
       <button class="teacher-confirm replay-chapter" data-replay-chapter="0" type="button">Play this chapter again</button>
     </section>
@@ -391,12 +386,25 @@
       </div>
     </section>
 
+    <section class="parent-modal parent-guide-modal" id="parentGuideModal" aria-labelledby="parentGuideTitle" hidden>
+      <p class="eyebrow">For grown-ups</p>
+      <div class="parent-guide-icon" aria-hidden="true">🌈</div>
+      <h2 id="parentGuideTitle">Welcome to ABC Adventure</h2>
+      <p class="parent-intro">A playful alphabet game for young learners. Please stay nearby while your child explores.</p>
+      <ul class="parent-guide-points">
+        <li><span aria-hidden="true">🔊</span><span>Use the sound button to control music and narration.</span></li>
+        <li><span aria-hidden="true">⏱️</span><span>Short, cheerful play sessions work best.</span></li>
+        <li><span aria-hidden="true">⭐</span><span>No personal information is needed to play on this device.</span></li>
+      </ul>
+      <button class="teacher-confirm" id="parentGuideContinue" type="button">Continue to parent unlock</button>
+    </section>
+
     <section class="teacher-modal" id="teacherModal" aria-labelledby="teacherTitle" hidden>
-      <button class="close-card" id="closeTeacher" type="button" aria-label="Close teacher selection">×</button>
+      <button class="close-card" id="closeTeacher" type="button" aria-label="Close character selection">×</button>
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
-      <p class="eyebrow">Meet your guide</p>
-      <h2 id="teacherTitle">Who will learn with you?</h2>
-      <p class="teacher-intro">Choose a teacher for your adventure. You can change them anytime.</p>
+      <p class="eyebrow">Choose your character</p>
+      <h2 id="teacherTitle">Who will adventure with you?</h2>
+      <p class="teacher-intro">Choose a character for your adventure. You can change them anytime.</p>
       <div class="teacher-options">
         <button class="teacher-option" type="button" data-teacher="leo" data-name="Benny" data-icon="🦁">
           <img class="teacher-character" src="assets/images/benny.png" alt="" aria-hidden="true" />
@@ -417,7 +425,7 @@
           <span class="teacher-check" aria-hidden="true">✓</span>
         </button>
       </div>
-      <button class="teacher-confirm" id="teacherConfirm" type="button" disabled>Choose my teacher</button>
+      <button class="teacher-confirm" id="teacherConfirm" type="button" disabled>Choose my character</button>
     </section>
 
     <section class="tutorial-modal" id="tutorialModal" aria-labelledby="tutorialTitle" hidden>
@@ -426,7 +434,7 @@
       <div class="tutorial-character" aria-hidden="true" id="tutorialCharacter">🦉</div>
       <p class="eyebrow" id="tutorialKicker">Quick tutorial</p>
       <h2 id="tutorialTitle">How to play</h2>
-      <p id="tutorialText">Your teacher will show you what to do.</p>
+      <p id="tutorialText">Your character will show you what to do.</p>
       <div class="tutorial-steps" id="tutorialSteps"></div>
       <button class="teacher-confirm" id="tutorialStart" type="button">Let's play!</button>
     </section>
@@ -442,6 +450,22 @@
       <p class="parent-feedback" id="parentFeedback" role="status" aria-live="polite"></p>
       <button class="teacher-confirm" id="parentUnlock" type="button">Unlock parent controls</button>
       <div class="parent-controls" id="parentControls" hidden>
+        <section class="parent-template-settings" aria-labelledby="templateSettingsTitle">
+          <h3 id="templateSettingsTitle">Alphabet practice template</h3>
+          <p>Choose the word and picture set to practise with your learner.</p>
+          <div class="parent-template-options" id="parentTemplateOptions">
+            <button type="button" class="parent-template-option" data-template-set="1">
+              <span aria-hidden="true">🍎</span><strong>Template 1</strong><small>Apple, Bear, Cat...</small>
+            </button>
+            <button type="button" class="parent-template-option" data-template-set="2">
+              <span aria-hidden="true">✈️</span><strong>Template 2</strong><small>Airplane, Boat, Car...</small>
+            </button>
+            <button type="button" class="parent-template-option" data-template-set="3">
+              <span aria-hidden="true">🌟</span><strong>Template 3</strong><small>Ant, Balloon, Candle...</small>
+            </button>
+          </div>
+          <p class="parent-template-status" id="parentTemplateStatus" role="status"></p>
+        </section>
         <p>Sign in to save this learner's progress across devices.</p>
         <label class="parent-answer-label" for="parentEmail">Parent email</label>
         <input class="parent-account-input" id="parentEmail" type="email" autocomplete="email" placeholder="you@example.com" />
@@ -464,6 +488,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=45"></script>
+    <script src="script.js?v=56"></script>
   </body>
 </html>
