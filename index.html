@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=36" />
+    <link rel="stylesheet" href="style.css?v=39" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -49,7 +49,7 @@
             <path d="M8 10h8a5 5 0 0 1 4.8 6.3l-.6 2A2 2 0 0 1 18 20l-2-2H8l-2 2a2 2 0 0 1-2.2-1.7l-.6-2A5 5 0 0 1 8 10Zm1 3v3m-1.5-1.5h3M16 13.5h.01M18 15.5h.01" />
           </svg>
         </button>
-        <button class="icon-button" id="soundButton" type="button" aria-label="Turn sound off" aria-pressed="true">
+        <button class="icon-button" id="soundButton" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">
           <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M11 5 6.8 8.4H3.5v7.2h3.3L11 19V5Zm4.1 3.1a5.6 5.6 0 0 1 0 7.8m2.7-10.5a9.3 9.3 0 0 1 0 13.2" />
           </svg>
@@ -125,12 +125,14 @@
 
       <section class="chapter-letters-modal" id="lettersPanel" aria-labelledby="chapterLettersTitle" hidden>
         <button class="close-card" id="closeLetters" type="button" aria-label="Close letters">×</button>
+        <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
         <h2 id="chapterLettersTitle">Choose a letter</h2>
         <div class="letter-grid" id="letterGrid" aria-label="Alphabet letters"></div>
       </section>
 
         <article class="learning-card" id="learningCard" aria-live="polite" hidden>
           <button class="close-card" id="closeCard" type="button" aria-label="Close learning card">×</button>
+          <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
           <div class="learning-letter-wrap">
             <span class="learning-letter" id="learningLetter">A</span>
             <button class="listen-button" id="listenButton" type="button" aria-label="Hear letter and word">
@@ -153,6 +155,7 @@
 
     <section class="game-modal" id="gameModal" aria-label="Letter matching game" hidden>
       <button class="close-card" id="closeGame" type="button" aria-label="Close mini-game">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <p class="eyebrow">Mini-game</p>
       <h2>Match the sound</h2>
       <div class="game-stage">
@@ -164,6 +167,7 @@
 
     <section class="forest-story-modal" id="forestStoryModal" aria-labelledby="forestStoryTitle" hidden>
       <button class="close-card" id="closeForestStory" type="button" aria-label="Close Alphabet Forest story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <div class="forest-story-header">
         <img id="forestGuidePortrait" src="assets/images/benny.png" alt="Your forest guide" />
         <div>
@@ -196,16 +200,56 @@
     </section>
 
     <section class="badge-modal" id="forestBadgeModal" aria-labelledby="forestBadgeTitle" hidden>
-      <div class="forest-badge" aria-hidden="true">🌳<span>★</span><span>★</span><span>★</span></div>
-      <p class="eyebrow">Chapter complete</p>
-      <h2 id="forestBadgeTitle">Forest Explorer!</h2>
-      <p>Hooray! You found the missing letters. The forest is magical again!</p>
-      <div class="badge-stars" aria-label="Three stars earned">★ ★ ★</div>
-      <button class="teacher-confirm" id="forestBadgeContinue" type="button">Explore the next island</button>
+      <button class="close-card" id="closeForestSuccess" type="button" aria-label="Close forest story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <p class="eyebrow">Chapter 1 complete</p>
+      <h2 id="forestBadgeTitle">The forest is magical again!</h2>
+      <div class="story-scene">
+        <img class="story-scene-background" src="assets/images/alphabet-island-map.png" alt="The magical island restored" />
+        <img class="story-scene-guide" id="forestSuccessGuide" src="assets/images/benny.png" alt="Benny celebrating" />
+      </div>
+      <p class="story-dialogue">“Hooray! You found the missing letters! The forest is magical again!”</p>
+      <p class="story-reward">🌳 Forest Explorer badge &nbsp; ★ ★ ★</p>
+      <button class="teacher-confirm" id="forestBadgeContinue" type="button">Continue to Animal Village →</button>
+    </section>
+
+    <section class="village-modal" id="villageModal" aria-labelledby="villageTitle" hidden>
+      <button class="close-card" id="closeVillage" type="button" aria-label="Close Animal Village story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <div class="village-header">
+        <img src="assets/images/fifi.png" alt="Fifi the owl" />
+        <div>
+          <p class="eyebrow">Chapter 2 · Animal Village</p>
+          <h2 id="villageTitle">Fifi's Missing Delivery</h2>
+        </div>
+      </div>
+      <p class="village-copy" id="villageCopy" aria-live="polite"></p>
+      <div class="village-progress" id="villageProgress" aria-label="Village delivery progress"></div>
+      <div class="village-activity" id="villageActivity" hidden>
+        <p class="village-prompt" id="villagePrompt"></p>
+        <div class="village-options" id="villageOptions"></div>
+      </div>
+      <p class="village-feedback" id="villageFeedback" role="status"></p>
+      <button class="teacher-confirm village-next" id="villageNext" type="button">Help Fifi</button>
+    </section>
+
+    <section class="badge-modal" id="villageSuccessModal" aria-labelledby="villageSuccessTitle" hidden>
+      <button class="close-card" id="closeVillageSuccess" type="button" aria-label="Close village story">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <p class="eyebrow">Chapter 2 complete</p>
+      <h2 id="villageSuccessTitle">A wonderful delivery!</h2>
+      <div class="story-scene village-success-scene">
+        <img class="story-scene-background" src="assets/images/alphabet-island-map.png" alt="The animal friends' island home" />
+        <img class="story-scene-guide" src="assets/images/fifi.png" alt="Fifi celebrating with her friends" />
+        <span class="story-scene-friends" aria-hidden="true">🦒 🦛 🦎 🪼 🐨 🦁</span>
+      </div>
+      <p class="story-dialogue">“Hooray! All six packages have been delivered! The villagers are celebrating. Thank you for helping me!”</p>
+      <button class="teacher-confirm" id="villageSuccessContinue" type="button">Continue to Treasure Island →</button>
     </section>
 
     <section class="teacher-modal" id="teacherModal" aria-labelledby="teacherTitle" hidden>
       <button class="close-card" id="closeTeacher" type="button" aria-label="Close teacher selection">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <p class="eyebrow">Meet your guide</p>
       <h2 id="teacherTitle">Who will learn with you?</h2>
       <p class="teacher-intro">Choose a teacher for your adventure. You can change them anytime.</p>
@@ -234,6 +278,7 @@
 
     <section class="tutorial-modal" id="tutorialModal" aria-labelledby="tutorialTitle" hidden>
       <button class="close-card" id="closeTutorial" type="button" aria-label="Close tutorial">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <div class="tutorial-character" aria-hidden="true" id="tutorialCharacter">🦉</div>
       <p class="eyebrow" id="tutorialKicker">Quick tutorial</p>
       <h2 id="tutorialTitle">How to play</h2>
@@ -244,6 +289,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=36"></script>
+    <script src="script.js?v=39"></script>
   </body>
 </html>
