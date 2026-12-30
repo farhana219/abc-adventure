@@ -44,6 +44,11 @@
             <path d="M4 7v5h5M5.5 16a8 8 0 1 0 .2-8.2L4 12" />
           </svg>
         </button>
+        <button class="icon-button parent-button" id="parentButton" type="button" aria-label="Open parent area" title="Parent area">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 20 6v5c0 5.2-3.4 8.4-8 10-4.6-1.6-8-4.8-8-10V6l8-3Zm0 5v4m0 4h.01" />
+          </svg>
+        </button>
         <button class="icon-button game-button" id="gameButton" type="button" aria-label="Open mini-game">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 10h8a5 5 0 0 1 4.8 6.3l-.6 2A2 2 0 0 1 18 20l-2-2H8l-2 2a2 2 0 0 1-2.2-1.7l-.6-2A5 5 0 0 1 8 10Zm1 3v3m-1.5-1.5h3M16 13.5h.01M18 15.5h.01" />
@@ -404,8 +409,39 @@
       <button class="teacher-confirm" id="tutorialStart" type="button">Let's play!</button>
     </section>
 
+    <section class="parent-modal" id="parentModal" aria-labelledby="parentTitle" hidden>
+      <button class="close-card" id="closeParent" type="button" aria-label="Close parent area">×</button>
+      <p class="eyebrow">Grown-ups only</p>
+      <h2 id="parentTitle">Parent area</h2>
+      <p class="parent-intro">Solve this quick question to open parent controls.</p>
+      <p class="parent-question" id="parentQuestion"></p>
+      <label class="parent-answer-label" for="parentAnswer">Your answer</label>
+      <input class="parent-answer" id="parentAnswer" type="number" inputmode="numeric" autocomplete="off" />
+      <p class="parent-feedback" id="parentFeedback" role="status" aria-live="polite"></p>
+      <button class="teacher-confirm" id="parentUnlock" type="button">Unlock parent controls</button>
+      <div class="parent-controls" id="parentControls" hidden>
+        <p>Sign in to save this learner's progress across devices.</p>
+        <label class="parent-answer-label" for="parentEmail">Parent email</label>
+        <input class="parent-account-input" id="parentEmail" type="email" autocomplete="email" placeholder="you@example.com" />
+        <label class="parent-answer-label" for="parentPassword">Password</label>
+        <input class="parent-account-input" id="parentPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
+        <label class="parent-answer-label" for="childName">Child name</label>
+        <input class="parent-account-input" id="childName" type="text" autocomplete="off" placeholder="My learner" />
+        <div class="parent-account-actions">
+          <button class="teacher-confirm" id="parentSignIn" type="button">Sign in</button>
+          <button class="teacher-confirm parent-secondary" id="parentSignUp" type="button">Create account</button>
+          <button class="teacher-confirm parent-secondary" id="parentSignOut" type="button" hidden>Sign out</button>
+        </div>
+        <p class="parent-feedback" id="cloudStatus" role="status" aria-live="polite"></p>
+        <p>These controls can change or erase this device's saved progress.</p>
+        <button class="teacher-confirm parent-reset" id="parentReset" type="button">Reset all learning progress</button>
+      </div>
+    </section>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=42"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js?v=44"></script>
   </body>
 </html>

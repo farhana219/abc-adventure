@@ -64,6 +64,13 @@ let musicStep = 0;
 let selectedTeacher = JSON.parse(localStorage.getItem("abcTeacher") || "null");
 let pendingTeacher = null;
 let pendingAdventureAction = null;
+let parentChallengeAnswer = null;
+let cloudUser = null;
+let cloudProfileId = null;
+let cloudSaveTimer = null;
+const cloudClient = window.supabase && window.ABC_SUPABASE_CONFIG?.url && window.ABC_SUPABASE_CONFIG?.anonKey
+  ? window.supabase.createClient(window.ABC_SUPABASE_CONFIG.url, window.ABC_SUPABASE_CONFIG.anonKey)
+  : null;
 
 const childrenMelody = [
   261.63, 329.63, 392.00, 329.63,
@@ -491,6 +498,7 @@ function updateProgress() {
   localStorage.setItem("abcCompleted", JSON.stringify([...completed]));
 
   updateHomeProgress();
+  scheduleCloudSave();
 }
 
 function updateHomeProgress() {
@@ -569,6 +577,7 @@ function resetProgress() {
   renderLetters();
   showToast("All learning progress has been reset");
   playTone(390, 0.12);
+  scheduleCloudSave();
 }
 
 function openTeacherSelection() {
@@ -609,6 +618,211 @@ function showToast(message) {
   toast.classList.add("show");
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+}
+
+function openParentArea() {
+  const first = Math.floor(Math.random() * 8) + 2;
+  const second = Math.floor(Math.random() * 8) + 2;
+  parentChallengeAnswer = first + second;
+  document.querySelector("#parentQuestion").textContent = `What is ${first} + ${second}?`;
+  document.querySelector("#parentAnswer").value = "";
+  document.querySelector("#parentAnswer").disabled = false;
+  document.querySelector("#parentFeedback").textContent = "";
+  document.querySelector("#parentControls").hidden = true;
+  document.querySelector("#parentUnlock").hidden = false;
+  document.querySelector("#parentModal").hidden = false;
+  setTimeout(() => document.querySelector("#parentAnswer").focus(), 0);
+}
+
+function unlockParentArea() {
+  const answer = Number(document.querySelector("#parentAnswer").value);
+  const feedback = document.querySelector("#parentFeedback");
+  if (!Number.isInteger(answer) || answer !== parentChallengeAnswer) {
+    feedback.textContent = "That answer is not quite right. Try again.";
+    document.querySelector("#parentAnswer").select();
+    return;
+  }
+  feedback.textContent = "Parent controls unlocked.";
+  document.querySelector("#parentControls").hidden = false;
+  document.querySelector("#parentUnlock").hidden = true;
+  document.querySelector("#parentAnswer").disabled = true;
+  playTone(720, 0.12);
+}
+
+function setCloudStatus(message, isError = false) {
+  const status = document.querySelector("#cloudStatus");
+  if (!status) return;
+  status.textContent = message;
+  status.style.color = isError ? "#bd5360" : "#397a62";
+}
+
+function cloudSnapshot() {
+  return {
+    completed: [...completed],
+    stars,
+    villageDeliveries: [...villageDeliveries],
+    treasureClues: [...treasureClues],
+    rainbowRestored: [...rainbowRestored],
+    castleAnswers: [...castleAnswers],
+    badgeForest: localStorage.getItem("abcBadgeForest"),
+    forestChallenge: localStorage.getItem("abcForestChallenge")
+  };
+}
+
+function applyCloudSnapshot(snapshot, teacher) {
+  if (!snapshot) return;
+  completed = new Set(snapshot.completed || []);
+  villageDeliveries = new Set(snapshot.villageDeliveries || []);
+  treasureClues = new Set(snapshot.treasureClues || []);
+  rainbowRestored = new Set(snapshot.rainbowRestored || []);
+  castleAnswers = new Set(snapshot.castleAnswers || []);
+  stars = Number(snapshot.stars || 0);
+  const savedProgress = {
+    abcCompleted: snapshot.completed,
+    abcVillageDeliveries: snapshot.villageDeliveries,
+    abcTreasureClues: snapshot.treasureClues,
+    abcRainbowRestored: snapshot.rainbowRestored,
+    abcCastleAnswers: snapshot.castleAnswers
+  };
+  Object.entries(savedProgress).forEach(([key, value]) =>
+    localStorage.setItem(key, JSON.stringify(value || []))
+  );
+  localStorage.setItem("abcStars", String(stars));
+  if (snapshot.badgeForest) localStorage.setItem("abcBadgeForest", snapshot.badgeForest);
+  else localStorage.removeItem("abcBadgeForest");
+  if (snapshot.forestChallenge) localStorage.setItem("abcForestChallenge", snapshot.forestChallenge);
+  else localStorage.removeItem("abcForestChallenge");
+  selectedTeacher = teacher || null;
+  if (selectedTeacher) localStorage.setItem("abcTeacher", JSON.stringify(selectedTeacher));
+  else localStorage.removeItem("abcTeacher");
+  updateTeacherDisplay();
+  updateProgress();
+  renderLetters();
+}
+
+async function saveCloudProgress() {
+  if (!cloudClient || !cloudUser) return;
+  const childName = document.querySelector("#childName").value.trim() || "My learner";
+  const record = {
+    parent_id: cloudUser.id,
+    child_name: childName,
+    teacher: selectedTeacher,
+    progress: cloudSnapshot(),
+    parent_settings: {}
+  };
+  if (cloudProfileId) record.id = cloudProfileId;
+  const { data, error } = await cloudClient
+    .from("child_profiles")
+    .upsert(record, { onConflict: "parent_id" })
+    .select("id")
+    .single();
+  if (error) {
+    setCloudStatus(`Could not save progress: ${error.message}`, true);
+    return;
+  }
+  cloudProfileId = data.id;
+  setCloudStatus("Progress saved to Supabase.");
+}
+
+function scheduleCloudSave() {
+  if (!cloudUser) return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => {
+    saveCloudProgress().catch((error) => setCloudStatus(`Could not save progress: ${error.message}`, true));
+  }, 250);
+}
+
+async function loadCloudProgress() {
+  if (!cloudClient || !cloudUser) return;
+  const { data, error } = await cloudClient
+    .from("child_profiles")
+    .select("id, child_name, teacher, progress")
+    .eq("parent_id", cloudUser.id)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  if (error) {
+    setCloudStatus(`Could not load progress: ${error.message}`, true);
+    return;
+  }
+  const profile = data[0];
+  if (!profile) {
+    await saveCloudProgress();
+    return;
+  }
+  cloudProfileId = profile.id;
+  document.querySelector("#childName").value = profile.child_name || "My learner";
+  applyCloudSnapshot(profile.progress, profile.teacher);
+  setCloudStatus("Cloud progress loaded.");
+}
+
+function updateCloudAccountControls() {
+  const signedIn = Boolean(cloudUser);
+  document.querySelector("#parentSignIn").hidden = signedIn;
+  document.querySelector("#parentSignUp").hidden = signedIn;
+  document.querySelector("#parentSignOut").hidden = !signedIn;
+  if (signedIn) setCloudStatus(`Signed in as ${cloudUser.email}`);
+}
+
+async function signInParent() {
+  if (!cloudClient) {
+    setCloudStatus("Supabase is not configured.", true);
+    return;
+  }
+  const email = document.querySelector("#parentEmail").value.trim();
+  const password = document.querySelector("#parentPassword").value;
+  const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    setCloudStatus(error.message, true);
+    return;
+  }
+  cloudUser = data.user;
+  cloudProfileId = null;
+  updateCloudAccountControls();
+  await loadCloudProgress();
+}
+
+async function signUpParent() {
+  if (!cloudClient) {
+    setCloudStatus("Supabase is not configured.", true);
+    return;
+  }
+  const email = document.querySelector("#parentEmail").value.trim();
+  const password = document.querySelector("#parentPassword").value;
+  const { data, error } = await cloudClient.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: window.location.origin }
+  });
+  if (error) {
+    setCloudStatus(error.message, true);
+    return;
+  }
+  if (!data.session) {
+    setCloudStatus("Account created. Check your email to confirm it, then sign in.");
+    return;
+  }
+  cloudUser = data.user;
+  updateCloudAccountControls();
+  await loadCloudProgress();
+}
+
+async function signOutParent() {
+  if (cloudClient) await cloudClient.auth.signOut();
+  cloudUser = null;
+  cloudProfileId = null;
+  updateCloudAccountControls();
+  setCloudStatus("Signed out. This device will continue using local progress.");
+}
+
+async function initializeCloudSession() {
+  if (!cloudClient) return;
+  const { data, error } = await cloudClient.auth.getSession();
+  if (error) {
+    setCloudStatus(`Supabase connection failed: ${error.message}`, true);
+    return;
+  }
+  cloudUser = data.session?.user || null;
+  updateCloudAccountControls();
 }
 
 function playTone(frequency = 440, duration = 0.12) {
@@ -723,6 +937,7 @@ document.querySelector("#teacherConfirm").addEventListener("click", () => {
   if (!pendingTeacher) return;
   selectedTeacher = pendingTeacher;
   localStorage.setItem("abcTeacher", JSON.stringify(selectedTeacher));
+  scheduleCloudSave();
   updateTeacherDisplay();
   document.querySelector("#teacherModal").hidden = true;
   showToast(`${selectedTeacher.name} is ready to learn with you!`);
@@ -746,14 +961,36 @@ document.querySelector("#tutorialStart").addEventListener("click", () => {
   if (action) action();
 });
 document.querySelector("#resetButton").addEventListener("click", () => {
+  openParentArea();
+});
+document.querySelector("#parentButton").addEventListener("click", openParentArea);
+document.querySelector("#closeParent").addEventListener("click", () => {
+  document.querySelector("#parentModal").hidden = true;
+});
+document.querySelector("#parentUnlock").addEventListener("click", unlockParentArea);
+document.querySelector("#parentAnswer").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") unlockParentArea();
+});
+document.querySelector("#parentSignIn").addEventListener("click", () => {
+  signInParent().catch((error) => setCloudStatus(`Sign-in failed: ${error.message}`, true));
+});
+document.querySelector("#parentSignUp").addEventListener("click", () => {
+  signUpParent().catch((error) => setCloudStatus(`Account creation failed: ${error.message}`, true));
+});
+document.querySelector("#parentSignOut").addEventListener("click", () => {
+  signOutParent().catch((error) => setCloudStatus(`Sign-out failed: ${error.message}`, true));
+});
+document.querySelector("#parentReset").addEventListener("click", () => {
   if (completed.size === 0 && stars === 0) {
     showToast("Your progress is already fresh");
     return;
   }
   if (window.confirm("Reset all stars and completed letters?")) {
     resetProgress();
+    document.querySelector("#parentModal").hidden = true;
   }
 });
+initializeCloudSession();
 document.querySelector("#closeCard").addEventListener("click", () => {
   learningCard.hidden = true;
   stopNarration();
