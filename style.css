@@ -1056,10 +1056,9 @@ button { font: inherit; }
 .certificate-friends img { width: 90px; max-width: 27%; object-fit: contain; }
 .certificate-name { width: min(300px, 80%); height: 28px; margin: auto; border-bottom: 2px solid #aa915d; }
 .certificate-stars { color: #d69a28; font-size: 30px; letter-spacing: 8px; }
-.certificate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
-.certificate-actions .teacher-confirm { width: auto; }
+.certificate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.certificate-actions .teacher-confirm { width: auto; margin-top: 0; }
 .replay-chapter { margin-top: 10px; }
-.certificate-actions .replay-chapter { margin-top: 0; }
 @media print {
   body.printing-certificate { background: white; }
   body.printing-certificate > :not(#castleCertificate) { display: none !important; }
@@ -1108,6 +1107,7 @@ button { font: inherit; }
   .treasure-chest { right: 10%; transform: scale(.8); transform-origin: bottom right; }
   .rainbow-art { width: min(340px, 95%); height: 112px; margin-top: 0; }
   .certificate { padding: 16px 10px; }
+  .certificate-actions { margin-top: 18px; }
   .certificate-actions .teacher-confirm { width: 100%; }
 }
 
