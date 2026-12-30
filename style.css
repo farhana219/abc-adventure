@@ -409,6 +409,7 @@ button { font: inherit; }
 }
 .tutorial-step span { color: #545672; font-size: 14px; }
 
+.chapter-letters-modal,
 .forest-story-modal,
 .badge-modal {
   width: min(760px, calc(100% - 28px));
@@ -426,8 +427,14 @@ button { font: inherit; }
   box-shadow: 0 30px 100px rgba(27,72,54,.36), 0 0 0 100vmax rgba(31,57,65,.38);
   text-align: center;
 }
+.chapter-letters-modal:not([hidden]),
 .forest-story-modal:not([hidden]),
 .badge-modal:not([hidden]) { display: block; animation: cardPop 220ms ease-out; }
+.chapter-letters-modal {
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+.chapter-letters-modal h2 { margin: 0 42px 24px; color: #294b3c; }
 .forest-story-header { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; }
 .forest-story-header img { width: 120px; height: 125px; object-fit: contain; filter: drop-shadow(0 10px 8px rgba(53,73,109,.18)); animation: guideBob 3s ease-in-out infinite; }
 .forest-story-header h2, .badge-modal h2 { margin: 0; color: #294b3c; font-size: clamp(28px, 5vw, 40px); }
@@ -1339,7 +1346,7 @@ button { font: inherit; }
   width: min(760px, calc(100% - 30px));
   min-height: 400px;
   position: fixed;
-  z-index: 40;
+  z-index: 120;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);

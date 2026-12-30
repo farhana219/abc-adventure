@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=32" />
+    <link rel="stylesheet" href="style.css?v=36" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -123,69 +123,11 @@
         </div>
       </section>
 
-      <section class="adventure" id="adventureView" hidden>
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Adventure map</p>
-            <h2>Choose a place</h2>
-          </div>
-          <p class="progress-text"><strong id="completedCount">0</strong> of 26 completed</p>
-        </div>
-
-        <nav class="adventure-tabs" aria-label="Adventure areas">
-          <button class="tab-button active" type="button" data-tab="letters">Alphabet</button>
-          <button class="tab-button" type="button" data-tab="map">Map</button>
-        </nav>
-
-        <div class="letters-panel" id="lettersPanel">
-          <div class="letter-grid" id="letterGrid" aria-label="Alphabet letters"></div>
-        </div>
-
-        <div class="map-panel" id="mapPanel" hidden>
-          <div class="map-world">
-            <div class="map-sun" aria-hidden="true"></div>
-            <div class="map-cloud map-cloud-one" aria-hidden="true"></div>
-            <div class="map-cloud map-cloud-two" aria-hidden="true"></div>
-            <div class="map-title"><span>Alphabet Island</span> Adventure Map</div>
-            <div class="chapter-grid">
-              <button class="chapter-card chapter-one" type="button" data-chapter="0" data-range="A-F" data-story="Help Benny find the missing forest letters.">
-                <span class="chapter-star" aria-hidden="true">★</span>
-                <span class="chapter-animal" aria-hidden="true">🌳</span>
-                <span class="chapter-copy"><strong>Alphabet Forest</strong><small>A - F · Benny</small></span>
-                <span class="chapter-story">Help Benny find the missing forest letters.</span>
-                <span class="chapter-progress" id="chapterProgress0">0 / 6</span>
-              </button>
-              <button class="chapter-card chapter-two locked" type="button" data-chapter="1" data-range="G-L" data-story="Help Fifi deliver letters to animal friends.">
-                <span class="chapter-star" aria-hidden="true">★</span>
-                <span class="chapter-animal" aria-hidden="true">🏡</span>
-                <span class="chapter-copy"><strong>Animal Village</strong><small>G - L · Fifi</small></span>
-                <span class="chapter-story">Help Fifi deliver letters to animal friends.</span>
-                <span class="chapter-progress" id="chapterProgress1">0 / 6</span>
-              </button>
-              <button class="chapter-card chapter-three locked" type="button" data-chapter="2" data-range="M-R" data-story="Help Ruby unlock a mysterious treasure chest.">
-                <span class="chapter-star" aria-hidden="true">★</span>
-                <span class="chapter-animal" aria-hidden="true">🏴‍☠️</span>
-                <span class="chapter-copy"><strong>Treasure Island</strong><small>M - R · Ruby</small></span>
-                <span class="chapter-story">Help Ruby unlock a mysterious treasure chest.</span>
-                <span class="chapter-progress" id="chapterProgress2">0 / 6</span>
-              </button>
-              <button class="chapter-card chapter-four locked" type="button" data-chapter="3" data-range="S-Z" data-story="Restore the colours of the magical mountain.">
-                <span class="chapter-star" aria-hidden="true">★</span>
-                <span class="chapter-animal" aria-hidden="true">🌈</span>
-                <span class="chapter-copy"><strong>Rainbow Mountain</strong><small>S - Z · Friends</small></span>
-                <span class="chapter-story">Restore the colours of the magical mountain.</span>
-                <span class="chapter-progress" id="chapterProgress3">0 / 8</span>
-              </button>
-              <button class="chapter-card chapter-five locked" type="button" data-chapter="4" data-range="A-Z" data-story="Complete the final alphabet challenge.">
-                <span class="chapter-star" aria-hidden="true">★</span>
-                <span class="chapter-animal" aria-hidden="true">🏆</span>
-                <span class="chapter-copy"><strong>Alphabet Castle</strong><small>A - Z · Final</small></span>
-                <span class="chapter-story">Complete the final alphabet challenge.</span>
-                <span class="chapter-progress" id="chapterProgress4">0 / 26</span>
-              </button>
-            </div>
-          </div>
-        </div>
+      <section class="chapter-letters-modal" id="lettersPanel" aria-labelledby="chapterLettersTitle" hidden>
+        <button class="close-card" id="closeLetters" type="button" aria-label="Close letters">×</button>
+        <h2 id="chapterLettersTitle">Choose a letter</h2>
+        <div class="letter-grid" id="letterGrid" aria-label="Alphabet letters"></div>
+      </section>
 
         <article class="learning-card" id="learningCard" aria-live="polite" hidden>
           <button class="close-card" id="closeCard" type="button" aria-label="Close learning card">×</button>
@@ -207,7 +149,6 @@
             </button>
           </div>
         </article>
-      </section>
     </main>
 
     <section class="game-modal" id="gameModal" aria-label="Letter matching game" hidden>
@@ -303,6 +244,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=32"></script>
+    <script src="script.js?v=36"></script>
   </body>
 </html>
