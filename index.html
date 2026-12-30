@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=41" />
+    <link rel="stylesheet" href="style.css?v=42" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -211,6 +211,7 @@
       <p class="story-dialogue">“Hooray! You found the missing letters! The forest is magical again!”</p>
       <p class="story-reward">🌳 Forest Explorer badge &nbsp; ★ ★ ★</p>
       <button class="teacher-confirm" id="forestBadgeContinue" type="button">Continue to Animal Village →</button>
+      <button class="teacher-confirm replay-chapter" data-replay-chapter="0" type="button">Play this chapter again</button>
     </section>
 
     <section class="village-modal" id="villageModal" aria-labelledby="villageTitle" hidden>
@@ -245,6 +246,7 @@
       </div>
       <p class="story-dialogue">“Hooray! All six packages have been delivered! The villagers are celebrating. Thank you for helping me!”</p>
       <button class="teacher-confirm" id="villageSuccessContinue" type="button">Continue to Treasure Island →</button>
+      <button class="teacher-confirm replay-chapter" data-replay-chapter="1" type="button">Play this chapter again</button>
     </section>
 
     <section class="village-modal treasure-modal" id="treasureModal" aria-labelledby="treasureTitle" hidden>
@@ -283,6 +285,7 @@
       </div>
       <p class="story-dialogue">“We did it! The treasure chest is open! Look at all the magical alphabet stars!”</p>
       <button class="teacher-confirm" id="treasureSuccessContinue" type="button">Continue to Rainbow Mountain →</button>
+      <button class="teacher-confirm replay-chapter" data-replay-chapter="2" type="button">Play this chapter again</button>
     </section>
 
     <section class="village-modal rainbow-modal" id="rainbowModal" aria-labelledby="rainbowTitle" hidden>
@@ -315,6 +318,7 @@
       </div>
       <p class="story-dialogue">“Hooray! You found the missing letters and brought all the colours back. The rainbow shines again!”</p>
       <button class="teacher-confirm" id="rainbowSuccessContinue" type="button">Continue to Alphabet Castle →</button>
+      <button class="teacher-confirm replay-chapter" data-replay-chapter="3" type="button">Play this chapter again</button>
     </section>
 
     <section class="village-modal castle-modal" id="castleModal" aria-labelledby="castleTitle" hidden>
@@ -351,9 +355,12 @@
         <div class="certificate-stars" aria-label="Celebration stars">★ ★ ★</div>
         <strong>Benny, Fifi and Ruby are so proud of you!</strong>
       </div>
+      <p class="story-dialogue">“You’re an Alphabet Champion! Want to explore the island again?”</p>
       <div class="certificate-actions">
         <button class="teacher-confirm" id="printCertificate" type="button">Print certificate</button>
         <button class="teacher-confirm" id="certificateHome" type="button">Back to the island</button>
+        <button class="teacher-confirm replay-chapter" data-replay-chapter="4" type="button">Play castle again</button>
+        <button class="teacher-confirm" id="startNewAdventure" type="button">Start a new adventure</button>
       </div>
     </section>
 
@@ -399,6 +406,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=41"></script>
+    <script src="script.js?v=42"></script>
   </body>
 </html>

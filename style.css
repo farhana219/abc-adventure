@@ -727,6 +727,8 @@ button { font: inherit; }
 .certificate-stars { color: #d69a28; font-size: 30px; letter-spacing: 8px; }
 .certificate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
 .certificate-actions .teacher-confirm { width: auto; }
+.replay-chapter { margin-top: 10px; }
+.certificate-actions .replay-chapter { margin-top: 0; }
 @media print {
   body.printing-certificate { background: white; }
   body.printing-certificate > :not(#castleCertificate) { display: none !important; }

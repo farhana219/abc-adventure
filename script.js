@@ -48,6 +48,9 @@ let gameAnswer = null;
 let activeLetter = null;
 let activeChapter = null;
 let forestLessonOpen = false;
+let replayChapter = null;
+let replayProgress = new Set();
+let replayForestChallengePassed = false;
 let soundEnabled = true;
 let completed = new Set(JSON.parse(localStorage.getItem("abcCompleted") || "[]"));
 let villageDeliveries = new Set(JSON.parse(localStorage.getItem("abcVillageDeliveries") || "[]"));
@@ -284,6 +287,8 @@ function showTutorial(type, action) {
 
 function openHome() {
   stopNarration();
+  replayChapter = null;
+  replayProgress = new Set();
   learningCard.hidden = true;
   lettersPanel.hidden = true;
   document.querySelector("#forestStoryModal").hidden = true;
@@ -326,7 +331,8 @@ const chapterNames = [
   "Alphabet Forest", "Animal Village", "Treasure Island", "Rainbow Mountain", "Alphabet Castle"
 ];
 
-function openChapter(index) {
+function openChapter(index, replay = false) {
+  if (!replay) replayChapter = null;
   activeChapter = index;
   if (index === 0) {
     openForestStory();
@@ -347,9 +353,13 @@ function openChapter(index) {
   if (index === 4) openCastleStory();
 }
 
+function chapterProgress(index, savedProgress) {
+  return replayChapter === index ? replayProgress : savedProgress;
+}
+
 function openForestStory() {
   updateForestGuidePortrait();
-  const firstMissing = forestLessons.findIndex(([letter]) => !completed.has(letter));
+  const firstMissing = forestLessons.findIndex(([letter]) => !chapterProgress(0, completed).has(letter));
   if (firstMissing === -1) {
     completeForestStory();
     return;
@@ -427,19 +437,20 @@ const forestLessons = [
 ];
 
 function updateForestPath() {
+  const forestProgress = chapterProgress(0, completed);
   document.querySelectorAll("[data-forest-letter]").forEach((node) => {
-    node.classList.toggle("found", completed.has(node.dataset.forestLetter));
+    node.classList.toggle("found", forestProgress.has(node.dataset.forestLetter));
     node.classList.toggle("next", node.dataset.forestLetter === forestLessons[forestLessonIndex(Math.min(forestStage, 6))]?.[0]);
   });
   document.querySelectorAll("[data-root-letter]").forEach((node) => {
     const letter = node.dataset.rootLetter;
     const index = "ABCDEF".indexOf(letter);
-    const challengePassed = localStorage.getItem("abcForestChallenge") === "passed";
-    const isAvailable = (completed.has(letter) || index === 0 || completed.has("ABCDEF"[index - 1])) &&
-      (index < 3 || challengePassed || completed.has(letter));
+    const challengePassed = replayChapter === 0 ? replayForestChallengePassed : localStorage.getItem("abcForestChallenge") === "passed";
+    const isAvailable = (forestProgress.has(letter) || index === 0 || forestProgress.has("ABCDEF"[index - 1])) &&
+      (index < 3 || challengePassed || forestProgress.has(letter));
     const isNext = forestLessonIndex(Math.min(forestStage, 6)) === index;
-    node.classList.toggle("found", completed.has(letter));
-    node.classList.toggle("next", isNext && !completed.has(letter));
+    node.classList.toggle("found", forestProgress.has(letter));
+    node.classList.toggle("next", isNext && !forestProgress.has(letter));
     node.classList.toggle("locked", !isAvailable);
     node.disabled = !isAvailable;
   });
@@ -466,7 +477,7 @@ function openLetter(letter, word, icon, sound) {
   learningCard.hidden = false;
   completeButton.disabled = false;
   completeButton.querySelector("span:first-child").textContent =
-    completed.has(letter) ? "Completed!" : "I found it!";
+    completed.has(letter) && !(forestLessonOpen && replayChapter === 0) ? "Completed!" : "I found it!";
   playTone(440, 0.08);
   if (forestLessonOpen) {
     document.querySelector("#forestStoryModal").hidden = true;
@@ -791,7 +802,10 @@ document.addEventListener("pointerdown", () => {
 
 completeButton.addEventListener("click", () => {
   if (!activeLetter) return;
-  if (!completed.has(activeLetter)) {
+  if (forestLessonOpen && replayChapter === 0) {
+    replayProgress.add(activeLetter);
+    showToast(`Great job! You found ${activeLetter}!`);
+  } else if (!completed.has(activeLetter)) {
     completed.add(activeLetter);
     stars += 1;
     updateProgress();
@@ -816,7 +830,7 @@ completeButton.addEventListener("click", () => {
   if (forestLessonOpen) {
     completeButton.disabled = true;
     const lesson = forestLessons.find(([letter]) => letter === activeLetter);
-    const forestComplete = forestLessons.every(([letter]) => completed.has(letter));
+    const forestComplete = forestLessons.every(([letter]) => chapterProgress(0, completed).has(letter));
     const successStory = "Hooray! You found the missing letters! The forest is magical again! You are a Forest Explorer!";
     speakNarration(`Yes! ${lesson[0]} is for ${lesson[1]}!${forestComplete ? ` ${successStory}` : ""}`);
     const foundIndex = "ABCDEF".indexOf(activeLetter);
@@ -921,7 +935,8 @@ function forestChallengeRound(narrate = true) {
         if (forestChallengeCorrect === 3) {
           speakNarration(feedback);
           forestStage = 4;
-          localStorage.setItem("abcForestChallenge", "passed");
+          if (replayChapter === 0) replayForestChallengePassed = true;
+          else localStorage.setItem("abcForestChallenge", "passed");
           options.hidden = true;
           document.querySelector("#forestNext").hidden = false;
           updateForestStory();
@@ -994,7 +1009,7 @@ function shuffleChoices(items) {
 }
 
 function openVillageStory() {
-  villageIndex = villageLessons.findIndex(({ letter }) => !villageDeliveries.has(letter));
+  villageIndex = villageLessons.findIndex(({ letter }) => !chapterProgress(1, villageDeliveries).has(letter));
   if (villageIndex === -1) {
     showVillageSuccess();
     return;
@@ -1006,16 +1021,17 @@ function openVillageStory() {
 
 function renderVillageStory() {
   const lesson = villageLessons[villageIndex];
+  const deliveries = chapterProgress(1, villageDeliveries);
   const item = letters.find(([letter]) => letter === lesson.letter);
   const [, word, icon] = item;
   const progress = document.querySelector("#villageProgress");
   progress.replaceChildren();
   villageLessons.forEach(({ letter }, index) => {
     const marker = document.createElement("span");
-    marker.textContent = villageDeliveries.has(letter) ? `${letter}✓` : letter;
-    marker.classList.toggle("delivered", villageDeliveries.has(letter));
-    marker.classList.toggle("current", index === villageIndex && !villageDeliveries.has(letter));
-    marker.setAttribute("aria-label", `${letter}: ${villageDeliveries.has(letter) ? "delivered" : "not delivered"}`);
+    marker.textContent = deliveries.has(letter) ? `${letter}✓` : letter;
+    marker.classList.toggle("delivered", deliveries.has(letter));
+    marker.classList.toggle("current", index === villageIndex && !deliveries.has(letter));
+    marker.setAttribute("aria-label", `${letter}: ${deliveries.has(letter) ? "delivered" : "not delivered"}`);
     progress.appendChild(marker);
   });
 
@@ -1032,13 +1048,13 @@ function renderVillageStory() {
 
   if (villagePhase === "intro") {
     copy.textContent = "Fifi has six special letters to deliver to her animal friends, but she has forgotten which letter belongs to each package. Help her match, spell, and deliver!";
-    next.textContent = villageDeliveries.size ? "Continue the deliveries" : "Help Fifi deliver";
+    next.textContent = deliveries.size ? "Continue the deliveries" : "Help Fifi deliver";
     speakNarration(copy.textContent, "luna");
     return;
   }
   if (villagePhase === "delivered") {
     copy.textContent = `${lesson.friend} received the ${word} package. Thank you for helping Fifi!`;
-    next.textContent = villageDeliveries.size === villageLessons.length ? "Celebrate with the villagers!" : "Deliver the next package";
+    next.textContent = deliveries.size === villageLessons.length ? "Celebrate with the villagers!" : "Deliver the next package";
     speakNarration(copy.textContent, "luna");
     return;
   }
@@ -1076,13 +1092,15 @@ function renderVillageStory() {
       options.querySelectorAll("button").forEach((option) => { option.disabled = true; });
       playTone(720, 0.14);
       if (villagePhase === "deliver") {
-        villageDeliveries.add(lesson.letter);
-        localStorage.setItem("abcVillageDeliveries", JSON.stringify([...villageDeliveries]));
-        if (!completed.has(lesson.letter)) {
-          completed.add(lesson.letter);
-          stars += 1;
+        deliveries.add(lesson.letter);
+        if (replayChapter !== 1) {
+          localStorage.setItem("abcVillageDeliveries", JSON.stringify([...villageDeliveries]));
+          if (!completed.has(lesson.letter)) {
+            completed.add(lesson.letter);
+            stars += 1;
+          }
+          updateProgress();
         }
-        updateProgress();
         villagePhase = "delivered";
         renderVillageStory();
       } else {
@@ -1112,7 +1130,7 @@ document.querySelector("#villageNext").addEventListener("click", () => {
   } else if (villagePhase === "spell") {
     villagePhase = "deliver";
   } else if (villagePhase === "delivered") {
-    villageIndex = villageLessons.findIndex(({ letter }) => !villageDeliveries.has(letter));
+    villageIndex = villageLessons.findIndex(({ letter }) => !chapterProgress(1, villageDeliveries).has(letter));
     if (villageIndex === -1) {
       showVillageSuccess();
       return;
@@ -1133,7 +1151,7 @@ let treasureIndex = 0;
 let treasurePhase = "intro";
 
 function openTreasureStory() {
-  treasureIndex = treasureLessons.findIndex(([letter]) => !treasureClues.has(letter));
+  treasureIndex = treasureLessons.findIndex(([letter]) => !chapterProgress(2, treasureClues).has(letter));
   if (treasureIndex === -1) {
     showTreasureSuccess();
     return;
@@ -1145,11 +1163,12 @@ function openTreasureStory() {
 
 function renderTreasureStory() {
   const [letter, word, icon] = treasureLessons[treasureIndex];
+  const clues = chapterProgress(2, treasureClues);
   const progress = document.querySelector("#treasureProgress");
   progress.replaceChildren();
   treasureLessons.forEach(([clueLetter], index) => {
     const marker = document.createElement("span");
-    const solved = treasureClues.has(clueLetter);
+    const solved = clues.has(clueLetter);
     marker.textContent = solved ? `${clueLetter}✓` : clueLetter;
     marker.classList.toggle("delivered", solved);
     marker.classList.toggle("current", index === treasureIndex && !solved);
@@ -1170,13 +1189,13 @@ function renderTreasureStory() {
 
   if (treasurePhase === "intro") {
     copy.textContent = "Ruby found an old treasure map! The chest can only open when we solve its alphabet clues. Help Ruby find the letters M to R!";
-    next.textContent = treasureClues.size ? "Continue the treasure hunt" : "Explore Ruby's map";
+    next.textContent = clues.size ? "Continue the treasure hunt" : "Explore Ruby's map";
     speakNarration(copy.textContent, "poppy");
     return;
   }
   if (treasurePhase === "solved") {
     copy.textContent = `You solved the ${letter} clue! ${letter} is for ${word}. The treasure chest is getting closer!`;
-    next.textContent = treasureLessons.every(([clueLetter]) => treasureClues.has(clueLetter))
+    next.textContent = treasureLessons.every(([clueLetter]) => clues.has(clueLetter))
       ? "Open the treasure chest!" : "Find the next clue";
     speakNarration(copy.textContent, "poppy");
     return;
@@ -1218,13 +1237,15 @@ function renderTreasureStory() {
       options.querySelectorAll("button").forEach((option) => { option.disabled = true; });
       playTone(720, 0.14);
       if (treasurePhase === "word") {
-        treasureClues.add(letter);
-        localStorage.setItem("abcTreasureClues", JSON.stringify([...treasureClues]));
-        if (!completed.has(letter)) {
-          completed.add(letter);
-          stars += 1;
+        clues.add(letter);
+        if (replayChapter !== 2) {
+          localStorage.setItem("abcTreasureClues", JSON.stringify([...treasureClues]));
+          if (!completed.has(letter)) {
+            completed.add(letter);
+            stars += 1;
+          }
+          updateProgress();
         }
-        updateProgress();
         treasurePhase = "solved";
         renderTreasureStory();
       } else {
@@ -1254,7 +1275,7 @@ document.querySelector("#treasureNext").addEventListener("click", () => {
   else if (treasurePhase === "lowercase") treasurePhase = "missing";
   else if (treasurePhase === "missing") treasurePhase = "word";
   else if (treasurePhase === "solved") {
-    treasureIndex = treasureLessons.findIndex(([letter]) => !treasureClues.has(letter));
+    treasureIndex = treasureLessons.findIndex(([letter]) => !chapterProgress(2, treasureClues).has(letter));
     if (treasureIndex === -1) {
       showTreasureSuccess();
       return;
@@ -1283,20 +1304,21 @@ function alphabetSequence(index) {
 
 function updateRainbowArt() {
   const art = document.querySelector("#rainbowArt");
+  const restored = chapterProgress(3, rainbowRestored);
   art.replaceChildren();
   rainbowLessons.forEach(([letter], index) => {
     const radius = 145 - index * 15;
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M ${160 - radius} 155 A ${radius} ${radius} 0 0 1 ${160 + radius} 155`);
     path.style.setProperty("--arc-color", rainbowColors[index]);
-    path.classList.toggle("restored", rainbowRestored.has(letter));
+    path.classList.toggle("restored", restored.has(letter));
     art.appendChild(path);
   });
-  art.setAttribute("aria-label", `${rainbowLessons.filter(([letter]) => rainbowRestored.has(letter)).length} of 8 rainbow colours restored`);
+  art.setAttribute("aria-label", `${rainbowLessons.filter(([letter]) => restored.has(letter)).length} of 8 rainbow colours restored`);
 }
 
 function openRainbowStory() {
-  rainbowIndex = rainbowLessons.findIndex(([letter]) => !rainbowRestored.has(letter));
+  rainbowIndex = rainbowLessons.findIndex(([letter]) => !chapterProgress(3, rainbowRestored).has(letter));
   if (rainbowIndex === -1) {
     showRainbowSuccess();
     return;
@@ -1308,11 +1330,12 @@ function openRainbowStory() {
 
 function renderRainbowStory() {
   const [letter, word, icon] = rainbowLessons[rainbowIndex];
+  const restoredColors = chapterProgress(3, rainbowRestored);
   const progress = document.querySelector("#rainbowProgress");
   progress.replaceChildren();
   rainbowLessons.forEach(([clueLetter], index) => {
     const marker = document.createElement("span");
-    const restored = rainbowRestored.has(clueLetter);
+    const restored = restoredColors.has(clueLetter);
     marker.textContent = restored ? `${clueLetter}✓` : clueLetter;
     marker.style.setProperty("--arc-color", rainbowColors[index]);
     marker.classList.toggle("delivered", restored);
@@ -1334,13 +1357,13 @@ function renderRainbowStory() {
   next.hidden = false;
   if (rainbowPhase === "intro") {
     copy.textContent = "The rainbow has lost its colours because its magical letters disappeared! Help our friends find S to Z and make it shine again.";
-    next.textContent = rainbowRestored.size ? "Continue restoring colours" : "Restore the rainbow";
+    next.textContent = restoredColors.size ? "Continue restoring colours" : "Restore the rainbow";
     speakNarration(copy.textContent);
     return;
   }
   if (rainbowPhase === "restored") {
     copy.textContent = `You found ${letter} for ${word}! Another rainbow colour is shining!`;
-    next.textContent = rainbowLessons.every(([item]) => rainbowRestored.has(item))
+    next.textContent = rainbowLessons.every(([item]) => restoredColors.has(item))
       ? "See the shining rainbow!" : "Find the next colour";
     speakNarration(copy.textContent);
     return;
@@ -1384,13 +1407,15 @@ function renderRainbowStory() {
       options.querySelectorAll("button").forEach((option) => { option.disabled = true; });
       playTone(720, 0.14);
       if (rainbowPhase === "sequence") {
-        rainbowRestored.add(letter);
-        localStorage.setItem("abcRainbowRestored", JSON.stringify([...rainbowRestored]));
-        if (!completed.has(letter)) {
-          completed.add(letter);
-          stars += 1;
+        restoredColors.add(letter);
+        if (replayChapter !== 3) {
+          localStorage.setItem("abcRainbowRestored", JSON.stringify([...rainbowRestored]));
+          if (!completed.has(letter)) {
+            completed.add(letter);
+            stars += 1;
+          }
+          updateProgress();
         }
-        updateProgress();
         rainbowPhase = "restored";
         renderRainbowStory();
       } else {
@@ -1420,7 +1445,7 @@ document.querySelector("#rainbowNext").addEventListener("click", () => {
   else if (rainbowPhase === "match") rainbowPhase = "spell";
   else if (rainbowPhase === "spell") rainbowPhase = "sequence";
   else if (rainbowPhase === "restored") {
-    rainbowIndex = rainbowLessons.findIndex(([letter]) => !rainbowRestored.has(letter));
+    rainbowIndex = rainbowLessons.findIndex(([letter]) => !chapterProgress(3, rainbowRestored).has(letter));
     if (rainbowIndex === -1) {
       showRainbowSuccess();
       return;
@@ -1445,7 +1470,7 @@ let castleIndex = 0;
 let castlePhase = "intro";
 
 function openCastleStory() {
-  castleIndex = letters.findIndex(([letter]) => !castleAnswers.has(letter));
+  castleIndex = letters.findIndex(([letter]) => !chapterProgress(4, castleAnswers).has(letter));
   if (castleIndex === -1) {
     showCertificate();
     return;
@@ -1457,6 +1482,7 @@ function openCastleStory() {
 
 function renderCastleStory() {
   const [letter, word] = letters[castleIndex];
+  const answers = chapterProgress(4, castleAnswers);
   const guide = castleGuides[castleIndex % castleGuides.length];
   const portrait = document.querySelector("#castleGuide");
   portrait.src = `assets/images/${guide.image}`;
@@ -1467,20 +1493,20 @@ function renderCastleStory() {
   const options = document.querySelector("#castleOptions");
   const feedback = document.querySelector("#castleFeedback");
   const next = document.querySelector("#castleNext");
-  document.querySelector("#castleProgress").textContent = `${letters.filter(([item]) => castleAnswers.has(item)).length} of 26 letters answered`;
+  document.querySelector("#castleProgress").textContent = `${letters.filter(([item]) => answers.has(item)).length} of 26 letters answered`;
   feedback.textContent = "";
   options.replaceChildren();
   activity.hidden = castlePhase !== "question";
   next.hidden = false;
   if (castlePhase === "intro") {
     copy.textContent = "Benny, Fifi and Ruby are waiting at Alphabet Castle! Help them solve a challenge for every letter from A to Z to become an Alphabet Champion.";
-    next.textContent = castleAnswers.size ? "Continue the challenge" : "Begin the challenge";
+    next.textContent = answers.size ? "Continue the challenge" : "Begin the challenge";
     speakNarration(copy.textContent, guide.id);
     return;
   }
   if (castlePhase === "solved") {
     copy.textContent = `Wonderful! ${letter} is for ${word}!`;
-    next.textContent = letters.every(([item]) => castleAnswers.has(item)) ? "Receive your certificate!" : "Next letter";
+    next.textContent = letters.every(([item]) => answers.has(item)) ? "Receive your certificate!" : "Next letter";
     speakNarration(copy.textContent, guide.id);
     return;
   }
@@ -1522,9 +1548,11 @@ function renderCastleStory() {
         speakNarration(feedback.textContent, guide.id);
         return;
       }
-      castleAnswers.add(letter);
-      localStorage.setItem("abcCastleAnswers", JSON.stringify([...castleAnswers]));
-      updateHomeProgress();
+      answers.add(letter);
+      if (replayChapter !== 4) {
+        localStorage.setItem("abcCastleAnswers", JSON.stringify([...castleAnswers]));
+        updateHomeProgress();
+      }
       playTone(720, 0.14);
       castlePhase = "solved";
       renderCastleStory();
@@ -1538,13 +1566,13 @@ function showCertificate() {
   document.querySelector("#castleModal").hidden = true;
   document.querySelector("#castleCertificate").hidden = false;
   updateHomeProgress();
-  speakNarration("Hooray! You completed the whole alphabet! You are an Alphabet Champion!");
+  speakNarration("Hooray! You completed the whole alphabet! You're an Alphabet Champion! Want to explore the island again?");
 }
 
 document.querySelector("#castleNext").addEventListener("click", () => {
   if (castlePhase === "intro") castlePhase = "question";
   else if (castlePhase === "solved") {
-    castleIndex = letters.findIndex(([letter]) => !castleAnswers.has(letter));
+    castleIndex = letters.findIndex(([letter]) => !chapterProgress(4, castleAnswers).has(letter));
     if (castleIndex === -1) {
       showCertificate();
       return;
@@ -1556,6 +1584,21 @@ document.querySelector("#castleNext").addEventListener("click", () => {
 document.querySelector("#closeCastle").addEventListener("click", openHome);
 document.querySelector("#closeCertificate").addEventListener("click", openHome);
 document.querySelector("#certificateHome").addEventListener("click", openHome);
+document.querySelectorAll("[data-replay-chapter]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const index = Number(button.dataset.replayChapter);
+    openHome();
+    replayChapter = index;
+    replayProgress = new Set();
+    replayForestChallengePassed = false;
+    openChapter(index, true);
+  });
+});
+document.querySelector("#startNewAdventure").addEventListener("click", () => {
+  if (window.confirm("Start a new adventure? This will erase your saved letters, stars, certificate, and chapter progress.")) {
+    resetProgress();
+  }
+});
 document.querySelector("#printCertificate").addEventListener("click", () => {
   document.body.classList.add("printing-certificate");
   try {
