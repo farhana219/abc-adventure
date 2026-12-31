@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=50" />
+    <link rel="stylesheet" href="style.css?v=69" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -35,19 +35,20 @@
       </button>
 
       <nav class="top-actions" aria-label="Game controls">
+        <div class="account">
+          <button class="account-chip" id="accountButton" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="account-icon" aria-hidden="true">👤</span>
+            <span class="account-text"><small id="accountState">Not signed in</small><strong id="accountName">Sign in</strong></span>
+          </button>
+          <div class="account-menu" id="accountMenu" hidden>
+            <p>Signed in as<strong id="accountMenuEmail"></strong></p>
+            <button type="button" id="accountMenuParent">⚙️ Parent area</button>
+            <button type="button" id="accountMenuSignOut">🚪 Sign out</button>
+          </div>
+        </div>
         <button class="teacher-current" id="teacherButton" type="button" aria-label="Choose your character">
           <span id="teacherIcon" aria-hidden="true">＋</span>
           <span id="teacherName">Character</span>
-        </button>
-        <button class="icon-button reset-button" id="resetButton" type="button" aria-label="Reset learning progress" title="Reset progress">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7v5h5M5.5 16a8 8 0 1 0 .2-8.2L4 12" />
-          </svg>
-        </button>
-        <button class="icon-button parent-button" id="parentButton" type="button" aria-label="Open parent area" title="Parent area">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3 20 6v5c0 5.2-3.4 8.4-8 10-4.6-1.6-8-4.8-8-10V6l8-3Zm0 5v4m0 4h.01" />
-          </svg>
         </button>
         <button class="icon-button" id="soundButton" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">
           <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
@@ -90,7 +91,7 @@
               <span class="route-dot route-dot-four"></span>
             </div>
             <button class="map-checkpoint checkpoint-forest current" type="button" data-map-chapter="0" aria-label="Go to Alphabet Forest">
-              <span>🌳</span><b>Forest</b>
+              <span>🌳</span><b>Forest</b><small></small>
             </button>
             <button class="map-checkpoint checkpoint-village locked" type="button" data-map-chapter="1" aria-label="Animal Village is locked">
               <span>🏡</span><b>Village</b><small>🔒</small>
@@ -145,6 +146,7 @@
             <p class="learning-kicker" id="learningSound">A says /a/</p>
             <h3 id="learningWord">Apple</h3>
             <div class="word-picture" id="wordPicture" aria-hidden="true">🍎</div>
+            <p class="learning-feedback" id="learningFeedback" role="status" aria-live="polite"></p>
             <button class="complete-button" id="completeButton" type="button">
               <span>I found it!</span>
               <span aria-hidden="true">★</span>
@@ -348,41 +350,45 @@
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <div class="village-header">
         <img id="castleGuide" src="assets/images/benny.png" alt="Benny the lion" />
-        <div><p class="eyebrow">Chapter 5 · Alphabet Castle</p><h2 id="castleTitle">The Final Alphabet Challenge</h2></div>
+        <div><p class="eyebrow">Chapter 5 · Alphabet Castle</p><h2 id="castleTitle">Alphabet Castle Games</h2></div>
       </div>
       <p class="village-copy" id="castleCopy" aria-live="polite"></p>
       <p class="castle-progress" id="castleProgress" aria-live="polite"></p>
       <div class="village-activity" id="castleActivity" hidden>
         <p class="village-prompt" id="castlePrompt"></p>
+        <button class="hear-again" id="castleHear" type="button">🔊 Hear it again</button>
         <div class="village-options" id="castleOptions"></div>
       </div>
       <p class="village-feedback" id="castleFeedback" role="status"></p>
       <button class="teacher-confirm" id="castleNext" type="button">Begin the challenge</button>
+      <button class="hear-again castle-rest" id="castleRest" type="button" hidden>😊 Take a rest</button>
     </section>
 
     <section class="badge-modal certificate-modal" id="castleCertificate" aria-labelledby="certificateTitle" hidden>
       <button class="close-card" id="closeCertificate" type="button" aria-label="Close certificate">×</button>
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
       <div class="certificate">
-        <p class="certificate-kicker">ABC Adventure · Certificate of Achievement</p>
-        <h2 id="certificateTitle">Alphabet Champion!</h2>
+        <p class="certificate-kicker">🎈 ABC Adventure Award 🎈</p>
+        <div class="certificate-medal" aria-hidden="true">🏆</div>
+        <h2 id="certificateTitle"><span>You did it!</span> Alphabet Champion!</h2>
         <div class="certificate-friends">
           <img src="assets/images/benny.png" alt="Benny" />
           <img src="assets/images/fifi.png" alt="Fifi" />
           <img src="assets/images/ruby.png" alt="Ruby" />
         </div>
-        <p>Presented to</p>
-        <div class="certificate-name" aria-label="Space to write your name"></div>
-        <p>for completing the final A–Z alphabet adventure!</p>
-        <div class="certificate-stars" aria-label="Celebration stars">★ ★ ★</div>
-        <strong>Benny, Fifi and Ruby are so proud of you!</strong>
+        <p>This award goes to</p>
+        <div class="certificate-name" id="certificateName" aria-label="Space to write your name">✏️</div>
+        <p>You learned all your letters, from A to Z!</p>
+        <div class="certificate-alphabet" id="certificateAlphabet" aria-hidden="true"></div>
+        <div class="certificate-stars" aria-label="Five celebration stars">⭐⭐⭐⭐⭐</div>
+        <strong>Benny, Fifi and Ruby are so proud of you! 💖</strong>
       </div>
-      <p class="story-dialogue">“You’re an Alphabet Champion! Want to explore the island again?”</p>
+      <p class="story-dialogue">“Yay! What do you want to do now?”</p>
       <div class="certificate-actions">
-        <button class="teacher-confirm" id="printCertificate" type="button">Print certificate</button>
-        <button class="teacher-confirm" id="certificateHome" type="button">Back to the island</button>
-        <button class="teacher-confirm replay-chapter" data-replay-chapter="4" type="button">Play castle again</button>
-        <button class="teacher-confirm" id="startNewAdventure" type="button">Start a new adventure</button>
+        <button class="teacher-confirm" id="printCertificate" type="button">🖨️ Print my award</button>
+        <button class="teacher-confirm" id="certificateHome" type="button">🏝️ Go to the island</button>
+        <button class="teacher-confirm replay-chapter" data-replay-chapter="4" type="button">🔁 Play castle again</button>
+        <button class="hear-again" id="startNewAdventure" type="button">Start a new adventure</button>
       </div>
     </section>
 
@@ -394,17 +400,16 @@
       <ul class="parent-guide-points">
         <li><span aria-hidden="true">🔊</span><span>Use the sound button to control music and narration.</span></li>
         <li><span aria-hidden="true">⏱️</span><span>Short, cheerful play sessions work best.</span></li>
-        <li><span aria-hidden="true">⭐</span><span>No personal information is needed to play on this device.</span></li>
+        <li><span aria-hidden="true">⭐</span><span>A grown-up signs in and picks a word set before the first game.</span></li>
       </ul>
       <button class="teacher-confirm" id="parentGuideContinue" type="button">Continue to parent unlock</button>
     </section>
 
     <section class="teacher-modal" id="teacherModal" aria-labelledby="teacherTitle" hidden>
-      <button class="close-card" id="closeTeacher" type="button" aria-label="Close character selection">×</button>
       <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
-      <p class="eyebrow">Choose your character</p>
-      <h2 id="teacherTitle">Who will adventure with you?</h2>
-      <p class="teacher-intro">Choose a character for your adventure. You can change them anytime.</p>
+      <p class="eyebrow">Before you play</p>
+      <h2 id="teacherTitle">Choose your friend</h2>
+      <p class="teacher-intro">Tap one friend, then tap the button below. Your friend stays for the whole adventure.</p>
       <div class="teacher-options">
         <button class="teacher-option" type="button" data-teacher="leo" data-name="Benny" data-icon="🦁">
           <img class="teacher-character" src="assets/images/benny.png" alt="" aria-hidden="true" />
@@ -425,7 +430,7 @@
           <span class="teacher-check" aria-hidden="true">✓</span>
         </button>
       </div>
-      <button class="teacher-confirm" id="teacherConfirm" type="button" disabled>Choose my character</button>
+      <button class="teacher-confirm" id="teacherConfirm" type="button" disabled>Tap a friend first</button>
     </section>
 
     <section class="tutorial-modal" id="tutorialModal" aria-labelledby="tutorialTitle" hidden>
@@ -450,37 +455,46 @@
       <p class="parent-feedback" id="parentFeedback" role="status" aria-live="polite"></p>
       <button class="teacher-confirm" id="parentUnlock" type="button">Unlock parent controls</button>
       <div class="parent-controls" id="parentControls" hidden>
-        <section class="parent-template-settings" aria-labelledby="templateSettingsTitle">
-          <h3 id="templateSettingsTitle">Alphabet practice template</h3>
-          <p>Choose the word and picture set to practise with your learner.</p>
-          <div class="parent-template-options" id="parentTemplateOptions">
-            <button type="button" class="parent-template-option" data-template-set="1">
-              <span aria-hidden="true">🍎</span><strong>Template 1</strong><small>Apple, Bear, Cat...</small>
-            </button>
-            <button type="button" class="parent-template-option" data-template-set="2">
-              <span aria-hidden="true">✈️</span><strong>Template 2</strong><small>Airplane, Boat, Car...</small>
-            </button>
-            <button type="button" class="parent-template-option" data-template-set="3">
-              <span aria-hidden="true">🌟</span><strong>Template 3</strong><small>Ant, Balloon, Candle...</small>
-            </button>
+        <div class="parent-account-card">
+          <div class="parent-signed-in" id="parentSignedIn" hidden>
+            <p>✅ Signed in as<strong id="parentSignedInEmail"></strong></p>
+            <button class="parent-signout" id="parentSignOut" type="button">Sign out</button>
           </div>
-          <p class="parent-template-status" id="parentTemplateStatus" role="status"></p>
-        </section>
-        <p>Sign in to save this learner's progress across devices.</p>
-        <label class="parent-answer-label" for="parentEmail">Parent email</label>
-        <input class="parent-account-input" id="parentEmail" type="email" autocomplete="email" placeholder="you@example.com" />
-        <label class="parent-answer-label" for="parentPassword">Password</label>
-        <input class="parent-account-input" id="parentPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
-        <label class="parent-answer-label" for="childName">Child name</label>
-        <input class="parent-account-input" id="childName" type="text" autocomplete="off" placeholder="My learner" />
-        <div class="parent-account-actions">
-          <button class="teacher-confirm" id="parentSignIn" type="button">Sign in</button>
-          <button class="teacher-confirm parent-secondary" id="parentSignUp" type="button">Create account</button>
-          <button class="teacher-confirm parent-secondary" id="parentSignOut" type="button" hidden>Sign out</button>
+          <p id="parentSignInHint">Sign in to save this learner's progress across devices.</p>
+          <label class="parent-answer-label" for="parentEmail">Parent email</label>
+          <input class="parent-account-input" id="parentEmail" type="email" autocomplete="email" placeholder="you@example.com" />
+          <label class="parent-answer-label" for="parentPassword">Password</label>
+          <input class="parent-account-input" id="parentPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
+          <div class="parent-account-actions">
+            <button class="teacher-confirm" id="parentSignIn" type="button">Sign in</button>
+            <button class="teacher-confirm parent-secondary" id="parentSignUp" type="button">Create account</button>
+          </div>
+        </div>
+        <label class="parent-answer-label" for="childName">Child name (shown on the award)</label>
+        <div class="parent-name-row">
+          <input class="parent-account-input" id="childName" type="text" maxlength="30" autocomplete="off" placeholder="Type your child's name" />
+          <button class="parent-save-name" id="parentSaveName" type="button">Save name</button>
         </div>
         <p class="parent-feedback" id="cloudStatus" role="status" aria-live="polite"></p>
-        <p>These controls can change or erase this device's saved progress.</p>
+        <p class="parent-reset-note">🔒 The friend and template stay the same for this adventure. Reset to choose again. This erases saved progress.</p>
         <button class="teacher-confirm parent-reset" id="parentReset" type="button">Reset all learning progress</button>
+      </div>
+    </section>
+
+    <section class="parent-modal" id="templateModal" aria-labelledby="templateTitle" hidden>
+      <p class="eyebrow">Grown-ups only</p>
+      <h2 id="templateTitle">Choose a template</h2>
+      <p class="parent-intro">Tap the word and picture set your child will practise.</p>
+      <div class="parent-template-options">
+        <button type="button" class="parent-template-option" data-template-set="1">
+          <span aria-hidden="true">🍎</span><strong>Template 1</strong><small>Apple, Bear, Cat...</small>
+        </button>
+        <button type="button" class="parent-template-option" data-template-set="2">
+          <span aria-hidden="true">✈️</span><strong>Template 2</strong><small>Airplane, Boat, Car...</small>
+        </button>
+        <button type="button" class="parent-template-option" data-template-set="3">
+          <span aria-hidden="true">🌟</span><strong>Template 3</strong><small>Ant, Balloon, Candle...</small>
+        </button>
       </div>
     </section>
 
@@ -488,6 +502,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=56"></script>
+    <script src="script.js?v=91"></script>
   </body>
 </html>
