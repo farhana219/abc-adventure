@@ -880,6 +880,13 @@ function syncMapCheckpoints() {
 
 function isChapterComplete(index) {
   if (index === 4) return letters.every(([letter]) => castleAnswers.has(letter));
+  if (index === 0) {
+    const forestLettersComplete = forestLessons.every(([letter]) => completed.has(letter));
+    const forestChallengeComplete =
+      localStorage.getItem("abcForestChallenge") === "complete" ||
+      localStorage.getItem("abcBadgeForest") === "earned";
+    return forestLettersComplete && forestChallengeComplete;
+  }
   const [start, end] = chapterRanges[index];
   const first = letters.findIndex(([letter]) => letter === start);
   const last = letters.findIndex(([letter]) => letter === end);
@@ -887,17 +894,11 @@ function isChapterComplete(index) {
 }
 
 function arePreviousChaptersComplete(chapterIndex) {
-  const chapterEnds = [
-    ["A", "F"],
-    ["G", "L"],
-    ["M", "R"],
-    ["S", "Z"]
-  ];
-  return chapterEnds.slice(0, chapterIndex).every(([start, end]) => {
-    const startIndex = letters.findIndex(([letter]) => letter === start);
-    const endIndex = letters.findIndex(([letter]) => letter === end);
-    return letters.slice(startIndex, endIndex + 1).every(([letter]) => completed.has(letter));
-  });
+  const replays = readReplays();
+  for (let index = 0; index < chapterIndex; index += 1) {
+    if (!isChapterComplete(index) || replays[index]) return false;
+  }
+  return true;
 }
 
 function clearDeviceProgress() {
