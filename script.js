@@ -1039,7 +1039,16 @@ function updateTeacherDisplay() {
   document.querySelector("#teacherName").textContent = selectedTeacher?.name || "Character";
   document.querySelector("#teacherButton").setAttribute("aria-label",
     selectedTeacher ? `${selectedTeacher.name} is your friend for this adventure (locked)` : "No friend chosen yet");
+  updateMapGuideCharacter();
   updateDialogueTeacher();
+}
+
+function updateMapGuideCharacter() {
+  const files = { leo: "benny.png", luna: "fifi.png", poppy: "ruby.png" };
+  const names = { leo: "Benny", luna: "Fifi", poppy: "Ruby" };
+  const id = selectedTeacher?.id || "leo";
+  document.querySelector("#mapGuideImage").src = `assets/images/${files[id]}`;
+  document.querySelector("#mapGuideName").textContent = names[id];
 }
 
 function updateDialogueTeacher() {
@@ -1112,6 +1121,7 @@ function updateTemplateOptions() {
   document.querySelectorAll("[data-template-set]").forEach((option) => {
     option.classList.toggle("selected", Number(option.dataset.templateSet) === selectedTemplateSet);
   });
+  document.querySelector("#homeTemplateLabel").textContent = `Template ${selectedTemplateSet}`;
 }
 
 function unlockParentArea() {

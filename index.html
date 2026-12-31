@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=75" />
+    <link rel="stylesheet" href="style.css?v=76" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -90,6 +90,10 @@
               <span class="route-dot route-dot-three"></span>
               <span class="route-dot route-dot-four"></span>
             </div>
+            <div class="map-guide-character" id="mapGuideCharacter" aria-hidden="true">
+              <img id="mapGuideImage" src="assets/images/benny.png" alt="" />
+              <span id="mapGuideName">Benny</span>
+            </div>
             <button class="map-checkpoint checkpoint-forest current" type="button" data-map-chapter="0" aria-label="Go to Alphabet Forest">
               <span>🌳</span><b>Forest</b><small></small>
             </button>
@@ -110,7 +114,10 @@
 
         <div class="home-progress" aria-label="Your island progress">
           <div class="home-progress-heading">
-            <span>My adventure</span>
+            <div class="home-progress-title">
+              <span>My adventure</span>
+              <small class="home-template-label" id="homeTemplateLabel" aria-label="Selected alphabet template">Template 1</small>
+            </div>
             <strong id="homeProgressText">0 of 26 letters</strong>
           </div>
           <div class="home-island-path">
@@ -563,6 +570,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=107"></script>
+    <script src="script.js?v=108"></script>
   </body>
 </html>
