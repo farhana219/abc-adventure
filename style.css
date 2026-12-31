@@ -3954,32 +3954,38 @@ body {
 .map-checkpoint.complete small { background: #66b95e; color: white; font-size: 14px; }
 .map-checkpoint.locked { filter: grayscale(.7); opacity: .72; cursor: not-allowed; }
 .map-guide-character {
-  position: absolute;
-  z-index: 7;
-  left: 25%;
-  top: 54%;
-  width: 88px;
-  display: grid;
-  justify-items: center;
+  position: relative;
+  z-index: 12;
+  width: fit-content;
+  margin: 18px 0 0 24px;
+  padding: 8px 18px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 3px solid #fff;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #fffefa, #edf7ff);
+  box-shadow: 0 6px 0 #b8d5d0, 0 12px 24px rgba(34,65,57,.2);
   pointer-events: none;
 }
 .map-guide-character img {
-  width: 82px;
-  height: 82px;
+  width: 92px;
+  height: 92px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 6px rgba(34,65,57,.28));
+  filter: drop-shadow(0 4px 4px rgba(34,65,57,.24));
   animation: mapGuideHop 2.2s ease-in-out infinite;
 }
 .map-guide-character span {
-  margin-top: -1px;
-  padding: 3px 8px;
-  border: 2px solid white;
-  border-radius: 999px;
-  background: rgba(255,255,255,.95);
-  color: #345845;
-  font-size: 10px;
+  min-width: 82px;
+  padding: 9px 13px;
+  border: 2px solid #d7e8f2;
+  border-radius: 16px;
+  background: #fff;
+  color: #34425e;
+  font-size: 16px;
   font-weight: 900;
-  box-shadow: 0 3px 0 rgba(68,101,67,.2);
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(68,101,67,.16);
 }
 @keyframes mapGuideHop {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -4088,9 +4094,9 @@ body {
   .map-checkpoint small { width: 18px; height: 18px; font-size: 8px; }
   .map-checkpoint.complete small { font-size: 11px; }
   .checkpoint-forest { left: 27%; top: 52%; }
-  .map-guide-character { left: 7%; top: 58%; width: 60px; }
-  .map-guide-character img { width: 58px; height: 62px; }
-  .map-guide-character span { font-size: 9px; }
+  .map-guide-character { margin: 12px 8px 0; padding: 6px 14px 6px 6px; gap: 8px; border-radius: 22px; }
+  .map-guide-character img { width: 78px; height: 78px; }
+  .map-guide-character span { min-width: 70px; padding: 7px 9px; font-size: 14px; }
   .checkpoint-village { left: 46%; top: 34%; }
   .checkpoint-treasure { left: 71%; top: 63%; }
   .checkpoint-rainbow { left: 11%; top: 26%; }
