@@ -79,13 +79,34 @@ function openSetupUnlock() {
 
 function openSetupTemplate() {
   if (!pendingFirstLaunch || !cloudUser) return;
-  document.querySelector("#parentModal").hidden = true;
-  // A friend and template chosen earlier are kept for the whole adventure.
-  if (selectedTeacher) {
+  if (accountMode === "teacher") {
+    if (!teacherClassId || !activeStudentId) {
+      document.querySelector("#parentModal").hidden = false;
+      document.querySelector("#parentControls").hidden = false;
+      updateCloudAccountControls();
+      setCloudStatus("Create a class, add a student, then choose that student to continue.");
+      return;
+    }
+    if (teacherClassTemplate && teacherClassCharacter) {
+      selectedTemplateSet = teacherClassTemplate;
+      selectedTeacher = teacherClassCharacter;
+      updateTeacherDisplay();
+      finishSetup();
+      showMapReady(`${selectedTeacher.name} is ready! Tap Let's play.`);
+      return;
+    }
+    if (teacherClassTemplate) {
+      document.querySelector("#parentModal").hidden = true;
+      openTeacherSelection();
+      return;
+    }
+  } else if (selectedTeacher) {
+    document.querySelector("#parentModal").hidden = true;
     finishSetup();
     showMapReady("Welcome back! Tap Let's play.");
     return;
   }
+  document.querySelector("#parentModal").hidden = true;
   document.querySelector("#templateModal").hidden = false;
 }
 
@@ -151,6 +172,14 @@ let cloudUser = null;
 let cloudProfileId = null;
 let cloudSaveTimer = null;
 let cloudSyncUnavailable = false;
+let accountModeChoiceKnown = localStorage.getItem("abcAccountMode") !== null;
+let accountMode = localStorage.getItem("abcAccountMode") === "teacher" ? "teacher" : "parent";
+let teacherClassId = null;
+let teacherClassName = "";
+let teacherClassTemplate = null;
+let teacherClassCharacter = null;
+let teacherStudents = [];
+let activeStudentId = localStorage.getItem("abcActiveStudent") || null;
 const cloudClient = window.supabase && window.ABC_SUPABASE_CONFIG?.url && window.ABC_SUPABASE_CONFIG?.anonKey
   ? window.supabase.createClient(window.ABC_SUPABASE_CONFIG.url, window.ABC_SUPABASE_CONFIG.anonKey)
   : null;
@@ -350,6 +379,15 @@ function openAdventure() {
 }
 
 function requireTeacher(action) {
+  if (accountMode === "teacher" && cloudUser && !activeStudentId) {
+    if (!pendingFirstLaunch) beginSetup();
+    document.querySelector("#parentModal").hidden = false;
+    document.querySelector("#parentControls").hidden = false;
+    document.querySelector("#parentUnlock").hidden = true;
+    updateCloudAccountControls();
+    setCloudStatus("Choose a student before starting the adventure.");
+    return;
+  }
   if (selectedTeacher && !pendingFirstLaunch) {
     action();
     return;
@@ -986,6 +1024,19 @@ function isCloudPermissionError(error) {
 
 async function saveCloudProgress() {
   if (!cloudClient || !cloudUser || cloudSyncUnavailable) return;
+  if (accountMode === "teacher") {
+    if (!activeStudentId || !teacherClassId) return;
+    const { error } = await cloudClient
+      .from("teacher_students")
+      .update({ progress: cloudSnapshot(), teacher: selectedTeacher })
+      .eq("id", activeStudentId)
+      .eq("class_id", teacherClassId);
+    if (error) {
+      setCloudStatus(`Could not save this student's progress: ${error.message}`, true);
+      return;
+    }
+    return true;
+  }
   const childName = document.querySelector("#childName").value.trim();
   const record = {
     parent_id: cloudUser.id,
@@ -1025,6 +1076,10 @@ function scheduleCloudSave() {
 
 async function loadCloudProgress() {
   if (!cloudClient || !cloudUser) return;
+  if (accountMode === "teacher") {
+    await loadTeacherClass();
+    return;
+  }
   const { data, error } = await cloudClient
     .from("child_profiles")
     .select("id, child_name, teacher, progress")
@@ -1072,10 +1127,15 @@ function updateAccountDisplay() {
   const signedIn = Boolean(cloudUser);
   const childName = document.querySelector("#childName").value.trim();
   const email = cloudUser?.email || "";
+  const isTeacher = accountMode === "teacher";
   document.querySelector("#accountState").textContent = signedIn ? "Signed in" : "Not signed in";
-  document.querySelector("#accountName").textContent = signedIn ? childName || email.split("@")[0] : "Sign in";
+  document.querySelector("#accountName").textContent = signedIn
+    ? isTeacher ? childName || "Teacher" : childName || email.split("@")[0]
+    : "Sign in";
   document.querySelector("#accountButton").classList.toggle("signed-in", signedIn);
-  document.querySelector("#accountButton").setAttribute("aria-label", signedIn ? `Account: signed in as ${email}` : "Not signed in. Open parent area");
+  document.querySelector("#accountButton").setAttribute("aria-label", signedIn
+    ? `${isTeacher ? "Teacher" : "Parent"} account signed in as ${email}`
+    : "Not signed in. Open parent area");
   document.querySelector("#accountMenuEmail").textContent = email;
   document.querySelector("#parentSignedInEmail").textContent = email;
   if (!signedIn) toggleAccountMenu(false);
@@ -1086,8 +1146,266 @@ function toggleAccountMenu(open) {
   document.querySelector("#accountButton").setAttribute("aria-expanded", String(open));
 }
 
+function setAccountMode(mode, explicit = true) {
+  accountMode = mode === "teacher" ? "teacher" : "parent";
+  if (explicit) accountModeChoiceKnown = true;
+  localStorage.setItem("abcAccountMode", accountMode);
+  document.querySelector("#parentTitle").textContent = accountMode === "teacher" ? "Teacher area" : "Parent area";
+  document.querySelector("#parentRoleButton").setAttribute("aria-pressed", String(accountMode === "parent"));
+  document.querySelector("#teacherRoleButton").setAttribute("aria-pressed", String(accountMode === "teacher"));
+  document.querySelector("#parentModal > .parent-intro").textContent = accountMode === "teacher"
+    ? "Solve this quick question to open your class controls."
+    : "Solve this quick question to open parent controls.";
+  document.querySelector("#parentUnlock").textContent = accountMode === "teacher"
+    ? "Unlock teacher controls"
+    : "Unlock parent controls";
+  document.querySelector("#parentEmailLabel").textContent = accountMode === "teacher" ? "Teacher email" : "Parent email";
+  document.querySelector("#parentSignInHint").textContent = accountMode === "teacher"
+    ? "Sign in to manage your class and save each student's progress."
+    : "Sign in to save this learner's progress across devices.";
+  updateCloudAccountControls();
+}
+
+function renderTeacherStudents() {
+  const select = document.querySelector("#teacherStudentSelect");
+  select.replaceChildren();
+  if (!teacherStudents.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Add a student first";
+    select.appendChild(option);
+  } else {
+    teacherStudents.forEach((student) => {
+      const option = document.createElement("option");
+      option.value = student.id;
+      option.textContent = student.student_name;
+      option.selected = student.id === activeStudentId;
+      select.appendChild(option);
+    });
+  }
+  document.querySelector("#teacherOpenStudent").disabled = teacherStudents.length === 0;
+  document.querySelector("#teacherRemoveStudent").disabled = teacherStudents.length === 0;
+}
+
+async function loadTeacherClass() {
+  if (!cloudClient || !cloudUser) return;
+  const { data: classes, error } = await cloudClient
+    .from("teacher_classes")
+    .select("id, class_name, alphabet_template, character")
+    .eq("teacher_id", cloudUser.id)
+    .limit(1);
+  if (error) {
+    cloudSyncUnavailable = true;
+    setCloudStatus(`Could not load your class: ${error.message}`, true);
+    return;
+  }
+  const classroom = classes[0];
+  if (!classroom) {
+    teacherClassId = null;
+    teacherClassName = "";
+    teacherClassTemplate = null;
+    teacherClassCharacter = null;
+    teacherStudents = [];
+    activeStudentId = null;
+    localStorage.removeItem("abcActiveStudent");
+    document.querySelector("#teacherClassName").value = "";
+    document.querySelector("#childName").value = "";
+    clearDeviceProgress();
+    renderTeacherStudents();
+    setCloudStatus("Create your class, then add your students.");
+    updateCloudAccountControls();
+    return;
+  }
+  teacherClassId = classroom.id;
+  teacherClassName = classroom.class_name;
+  teacherClassTemplate = classroom.alphabet_template;
+  teacherClassCharacter = classroom.character;
+  document.querySelector("#teacherClassName").value = teacherClassName;
+  const { data: students, error: studentsError } = await cloudClient
+    .from("teacher_students")
+    .select("id, student_name, teacher, progress")
+    .eq("class_id", teacherClassId)
+    .order("created_at", { ascending: true });
+  if (studentsError) {
+    cloudSyncUnavailable = true;
+    setCloudStatus(`Could not load your student list: ${studentsError.message}`, true);
+    return;
+  }
+  teacherStudents = students;
+  if (!teacherStudents.some((student) => student.id === activeStudentId)) {
+    activeStudentId = null;
+    localStorage.removeItem("abcActiveStudent");
+  }
+  renderTeacherStudents();
+  if (activeStudentId) {
+    await activateTeacherStudent(activeStudentId, false);
+  } else {
+    document.querySelector("#childName").value = "";
+    clearDeviceProgress();
+    selectedTemplateSet = teacherClassTemplate || 1;
+    selectedTeacher = teacherClassCharacter || null;
+    localStorage.setItem("abcAlphabetTemplate", String(selectedTemplateSet));
+    if (selectedTeacher) localStorage.setItem("abcTeacher", JSON.stringify(selectedTeacher));
+    updateTeacherDisplay();
+    updateTemplateOptions();
+    updateAccountDisplay();
+    updateCertificateName();
+    renderLetters();
+    setCloudStatus(teacherStudents.length
+      ? "Choose a student before starting."
+      : "Add your first student to this class.");
+  }
+  updateCloudAccountControls();
+}
+
+async function activateTeacherStudent(id, continueSetup = true) {
+  const student = teacherStudents.find((item) => item.id === id);
+  if (!student) return;
+  if (activeStudentId && activeStudentId !== id) {
+    clearTimeout(cloudSaveTimer);
+    if (!await saveCloudProgress()) {
+      setCloudStatus("Couldn't save the current student's progress, so they were not switched.", true);
+      return;
+    }
+  }
+  activeStudentId = student.id;
+  localStorage.setItem("abcActiveStudent", student.id);
+  document.querySelector("#childName").value = student.student_name;
+  applyCloudSnapshot(student.progress, student.teacher || teacherClassCharacter);
+  if (teacherClassTemplate) {
+    selectedTemplateSet = teacherClassTemplate;
+    localStorage.setItem("abcAlphabetTemplate", String(teacherClassTemplate));
+  }
+  if (teacherClassCharacter) {
+    selectedTeacher = teacherClassCharacter;
+    localStorage.setItem("abcTeacher", JSON.stringify(teacherClassCharacter));
+  }
+  updateTeacherDisplay();
+  updateTemplateOptions();
+  updateAccountDisplay();
+  updateCertificateName();
+  renderTeacherStudents();
+  setCloudStatus(`${student.student_name} is selected. Their progress is ready.`);
+  if (continueSetup && accountMode === "teacher" &&
+      (!teacherClassTemplate || !teacherClassCharacter) && !pendingFirstLaunch) {
+    beginSetup();
+  }
+  if (continueSetup && pendingFirstLaunch) openSetupTemplate();
+}
+
+async function saveTeacherClass() {
+  if (!cloudUser) return setCloudStatus("Sign in as a teacher first.", true);
+  const className = document.querySelector("#teacherClassName").value.trim();
+  if (!className) return setCloudStatus("Type a class name first.", true);
+  let result;
+  if (teacherClassId) {
+    result = await cloudClient.from("teacher_classes")
+      .update({ class_name: className })
+      .eq("id", teacherClassId)
+      .select("id")
+      .single();
+  } else {
+    result = await cloudClient.from("teacher_classes")
+      .insert({
+        teacher_id: cloudUser.id,
+        class_name: className,
+        alphabet_template: null,
+        character: null
+      })
+      .select("id")
+      .single();
+  }
+  if (result.error) {
+    setCloudStatus(`Could not save the class: ${result.error.message}`, true);
+    return;
+  }
+  teacherClassId = result.data.id;
+  teacherClassName = className;
+  setCloudStatus(`Class “${className}” is ready. Add student names below.`);
+}
+
+async function saveTeacherClassSettings() {
+  if (!teacherClassId) throw new Error("Create the class before choosing a template or character.");
+  const { error } = await cloudClient.from("teacher_classes")
+    .update({
+      alphabet_template: teacherClassTemplate,
+      character: teacherClassCharacter
+    })
+    .eq("id", teacherClassId);
+  if (error) throw error;
+}
+
+function emptyTeacherProgress() {
+  return {
+    completed: [],
+    stars: 0,
+    villageDeliveries: [],
+    treasureClues: [],
+    rainbowRestored: [],
+    castleAnswers: [],
+    alphabetTemplate: teacherClassTemplate || 1,
+    badgeForest: null,
+    forestChallenge: null,
+    replays: {}
+  };
+}
+
+async function addTeacherStudent() {
+  if (!teacherClassId) return setCloudStatus("Save a class name before adding students.", true);
+  const nameInput = document.querySelector("#teacherStudentName");
+  const studentName = nameInput.value.trim();
+  if (!studentName) return setCloudStatus("Type the student's name first.", true);
+  const { data, error } = await cloudClient.from("teacher_students")
+    .insert({
+      class_id: teacherClassId,
+      student_name: studentName,
+      teacher: teacherClassCharacter,
+      progress: emptyTeacherProgress()
+    })
+    .select("id, student_name, teacher, progress")
+    .single();
+  if (error) {
+    setCloudStatus(`Could not add the student: ${error.message}`, true);
+    return;
+  }
+  nameInput.value = "";
+  teacherStudents.push(data);
+  renderTeacherStudents();
+  await activateTeacherStudent(data.id);
+}
+
+async function removeTeacherStudent() {
+  const id = document.querySelector("#teacherStudentSelect").value;
+  const student = teacherStudents.find((item) => item.id === id);
+  if (!student || !window.confirm(`Remove ${student.student_name} and erase their saved progress?`)) return;
+  const { error } = await cloudClient.from("teacher_students")
+    .delete()
+    .eq("id", student.id)
+    .eq("class_id", teacherClassId);
+  if (error) {
+    setCloudStatus(`Could not remove the student: ${error.message}`, true);
+    return;
+  }
+  teacherStudents = teacherStudents.filter((item) => item.id !== student.id);
+  if (activeStudentId === student.id) {
+    activeStudentId = null;
+    localStorage.removeItem("abcActiveStudent");
+    document.querySelector("#childName").value = "";
+    clearDeviceProgress();
+    selectedTemplateSet = teacherClassTemplate || 1;
+    selectedTeacher = teacherClassCharacter || null;
+    updateTeacherDisplay();
+    updateTemplateOptions();
+    updateCertificateName();
+    renderLetters();
+  }
+  renderTeacherStudents();
+  setCloudStatus(`${student.student_name} was removed from the class.`);
+}
+
 function updateCloudAccountControls() {
   const signedIn = Boolean(cloudUser);
+  const isTeacher = accountMode === "teacher";
   const challengeSelectors = [
     "#parentModal > .parent-intro",
     "#parentQuestion",
@@ -1097,8 +1415,9 @@ function updateCloudAccountControls() {
     "#parentUnlock"
   ];
   // Setup always asks the grown-up question, even with a saved sign-in.
-  const skipChallenge = signedIn && !pendingFirstLaunch;
+  const skipChallenge = signedIn && (!pendingFirstLaunch || isTeacher);
   document.querySelector("#parentSignedIn").hidden = !signedIn;
+  document.querySelector("#accountRolePicker").hidden = signedIn;
   document.querySelector("#parentSignInHint").hidden = signedIn;
   document.querySelector("#parentSignIn").hidden = signedIn;
   document.querySelector("#parentSignUp").hidden = signedIn;
@@ -1111,6 +1430,11 @@ function updateCloudAccountControls() {
     input.hidden = signedIn;
     if (label) label.hidden = signedIn;
   });
+  document.querySelector("#parentChildFields").hidden = isTeacher;
+  document.querySelector("#teacherControls").hidden = !signedIn || !isTeacher;
+  document.querySelector("#parentReset").textContent = isTeacher
+    ? "Reset this student's learning progress"
+    : "Reset all learning progress";
   updateAccountDisplay();
 }
 
@@ -1127,6 +1451,10 @@ async function signInParent() {
     return;
   }
   cloudUser = data.user;
+  const savedMode = data.user.user_metadata?.abc_account_mode;
+  if (!accountModeChoiceKnown && (savedMode === "teacher" || savedMode === "parent")) {
+    setAccountMode(savedMode, false);
+  }
   cloudProfileId = null;
   cloudSyncUnavailable = false;
   updateCloudAccountControls();
@@ -1143,7 +1471,10 @@ async function signUpParent() {
   const { data, error } = await cloudClient.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: window.location.origin }
+    options: {
+      emailRedirectTo: window.location.origin,
+      data: { abc_account_mode: accountMode }
+    }
   });
   if (error) {
     setCloudStatus(error.message, true);
@@ -1154,6 +1485,7 @@ async function signUpParent() {
     return;
   }
   cloudUser = data.user;
+  localStorage.setItem("abcAccountMode", accountMode);
   cloudSyncUnavailable = false;
   updateCloudAccountControls();
   await loadCloudProgress();
@@ -1176,6 +1508,13 @@ async function signOutParent() {
   cloudUser = null;
   cloudProfileId = null;
   cloudSyncUnavailable = false;
+  activeStudentId = null;
+  teacherClassId = null;
+  teacherClassName = "";
+  teacherClassTemplate = null;
+  teacherClassCharacter = null;
+  teacherStudents = [];
+  localStorage.removeItem("abcActiveStudent");
   document.querySelector("#childName").value = "";
   document.querySelector("#parentPassword").value = "";
   updateCertificateName();
@@ -1193,8 +1532,20 @@ async function initializeCloudSession() {
     return;
   }
   cloudUser = data.session?.user || null;
+  const savedMode = cloudUser?.user_metadata?.abc_account_mode;
+  if (!accountModeChoiceKnown && (savedMode === "teacher" || savedMode === "parent")) {
+    setAccountMode(savedMode, false);
+  } else {
+    setAccountMode(accountMode, false);
+  }
   updateCloudAccountControls();
-  if (cloudUser) await loadCloudProgress();
+  if (cloudUser) {
+    await loadCloudProgress();
+    if (accountMode === "teacher" && !activeStudentId && !pendingFirstLaunch) {
+      beginSetup();
+      openSetupUnlock();
+    }
+  }
 }
 
 function playTone(frequency = 440, duration = 0.12) {
@@ -1359,10 +1710,19 @@ document.querySelectorAll(".teacher-option").forEach((option) => {
   });
 });
 
-document.querySelector("#teacherConfirm").addEventListener("click", () => {
+document.querySelector("#teacherConfirm").addEventListener("click", async () => {
   if (!pendingTeacher) return;
   selectedTeacher = pendingTeacher;
   localStorage.setItem("abcTeacher", JSON.stringify(selectedTeacher));
+  if (accountMode === "teacher") {
+    teacherClassCharacter = selectedTeacher;
+    try {
+      await saveTeacherClassSettings();
+    } catch (error) {
+      setCloudStatus(`Could not save the class character: ${error.message}`, true);
+      return;
+    }
+  }
   scheduleCloudSave();
   updateTeacherDisplay();
   document.querySelector("#teacherModal").hidden = true;
@@ -1382,9 +1742,18 @@ document.querySelector("#parentGuideContinue").addEventListener("click", () => {
   openSetupUnlock();
 });
 document.querySelectorAll("[data-template-set]").forEach((option) => {
-  option.addEventListener("click", () => {
+  option.addEventListener("click", async () => {
     selectedTemplateSet = Number(option.dataset.templateSet);
     localStorage.setItem("abcAlphabetTemplate", String(selectedTemplateSet));
+    if (accountMode === "teacher") {
+      teacherClassTemplate = selectedTemplateSet;
+      try {
+        await saveTeacherClassSettings();
+      } catch (error) {
+        setCloudStatus(`Could not save the class template: ${error.message}`, true);
+        return;
+      }
+    }
     updateTemplateOptions();
     scheduleCloudSave();
     document.querySelector("#templateModal").hidden = true;
@@ -1422,6 +1791,21 @@ document.querySelector("#parentAnswer").addEventListener("keydown", (event) => {
 document.querySelector("#parentSignIn").addEventListener("click", () => {
   signInParent().then(openSetupTemplate).catch((error) => setCloudStatus(`Sign-in failed: ${error.message}`, true));
 });
+document.querySelector("#parentRoleButton").addEventListener("click", () => setAccountMode("parent"));
+document.querySelector("#teacherRoleButton").addEventListener("click", () => setAccountMode("teacher"));
+document.querySelector("#teacherSaveClass").addEventListener("click", () => {
+  saveTeacherClass().catch((error) => setCloudStatus(`Could not save the class: ${error.message}`, true));
+});
+document.querySelector("#teacherAddStudent").addEventListener("click", () => {
+  addTeacherStudent().catch((error) => setCloudStatus(`Could not add the student: ${error.message}`, true));
+});
+document.querySelector("#teacherOpenStudent").addEventListener("click", () => {
+  activateTeacherStudent(document.querySelector("#teacherStudentSelect").value)
+    .catch((error) => setCloudStatus(`Could not open the student: ${error.message}`, true));
+});
+document.querySelector("#teacherRemoveStudent").addEventListener("click", () => {
+  removeTeacherStudent().catch((error) => setCloudStatus(`Could not remove the student: ${error.message}`, true));
+});
 document.querySelector("#parentSignUp").addEventListener("click", () => {
   signUpParent().catch((error) => setCloudStatus(`Account creation failed: ${error.message}`, true));
 });
@@ -1429,11 +1813,15 @@ document.querySelector("#parentSignOut").addEventListener("click", () => {
   signOutParent().catch((error) => setCloudStatus(`Sign-out failed: ${error.message}`, true));
 });
 document.querySelector("#parentReset").addEventListener("click", () => {
-  if (window.confirm("Reset all stars and letters? The friend and template will be chosen again.")) {
+  const message = accountMode === "teacher"
+    ? "Reset this student's stars and letters? Their class friend and template will stay the same."
+    : "Reset all stars and letters? The friend and template will be chosen again.";
+  if (window.confirm(message)) {
     document.querySelector("#parentModal").hidden = true;
     resetProgress();
   }
 });
+setAccountMode(accountMode, false);
 initializeCloudSession();
 updateTemplateOptions();
 document.querySelector("#closeCard").addEventListener("click", () => {

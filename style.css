@@ -495,6 +495,12 @@ button { font: inherit; }
 .parent-save-name { background: #6b50c6; color: white; }
 .parent-account-actions .teacher-confirm { flex: 1; min-width: 0; padding: 0 10px; font-size: 13px; }
 .parent-secondary { background: #dcecf5; color: var(--ink); box-shadow: 0 7px 0 #b6d0df; }
+.account-role-picker { margin: 0 0 12px; }
+.account-role-picker p { margin: 0 0 6px; color: #64708a; font-size: 13px; }
+.account-role-picker button[aria-pressed="true"] { background: #6b50c6; color: white; }
+.teacher-class-controls { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #dce2ed; }
+.teacher-class-controls[hidden], #parentChildFields[hidden] { display: none; }
+.teacher-class-controls > .parent-signout { width: 100%; margin-top: 6px; }
 .parent-modal > .teacher-confirm,
 .parent-reset { width: 100%; }
 .parent-reset { margin-top: 18px; background: linear-gradient(145deg, #df5c69, #f17b76); box-shadow: 0 7px 0 #ae3e50; }

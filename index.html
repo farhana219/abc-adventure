@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=69" />
+    <link rel="stylesheet" href="style.css?v=70" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -460,8 +460,15 @@
             <p>✅ Signed in as<strong id="parentSignedInEmail"></strong></p>
             <button class="parent-signout" id="parentSignOut" type="button">Sign out</button>
           </div>
+          <div class="account-role-picker" id="accountRolePicker">
+            <p>How will you use ABC Adventure?</p>
+            <div class="parent-account-actions">
+              <button class="teacher-confirm" id="parentRoleButton" type="button" aria-pressed="true">Parent</button>
+              <button class="teacher-confirm parent-secondary" id="teacherRoleButton" type="button" aria-pressed="false">Teacher</button>
+            </div>
+          </div>
           <p id="parentSignInHint">Sign in to save this learner's progress across devices.</p>
-          <label class="parent-answer-label" for="parentEmail">Parent email</label>
+          <label class="parent-answer-label" id="parentEmailLabel" for="parentEmail">Parent email</label>
           <input class="parent-account-input" id="parentEmail" type="email" autocomplete="email" placeholder="you@example.com" />
           <label class="parent-answer-label" for="parentPassword">Password</label>
           <input class="parent-account-input" id="parentPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
@@ -470,10 +477,30 @@
             <button class="teacher-confirm parent-secondary" id="parentSignUp" type="button">Create account</button>
           </div>
         </div>
-        <label class="parent-answer-label" for="childName">Child name (shown on the award)</label>
-        <div class="parent-name-row">
-          <input class="parent-account-input" id="childName" type="text" maxlength="30" autocomplete="off" placeholder="Type your child's name" />
-          <button class="parent-save-name" id="parentSaveName" type="button">Save name</button>
+        <div id="parentChildFields">
+          <label class="parent-answer-label" for="childName">Child name (shown on the award)</label>
+          <div class="parent-name-row">
+            <input class="parent-account-input" id="childName" type="text" maxlength="30" autocomplete="off" placeholder="Type your child's name" />
+            <button class="parent-save-name" id="parentSaveName" type="button">Save name</button>
+          </div>
+        </div>
+        <div class="teacher-class-controls" id="teacherControls" hidden>
+          <label class="parent-answer-label" for="teacherClassName">Class name</label>
+          <div class="parent-name-row">
+            <input class="parent-account-input" id="teacherClassName" type="text" maxlength="50" autocomplete="off" placeholder="For example, Sunshine Class" />
+            <button class="parent-save-name" id="teacherSaveClass" type="button">Save class</button>
+          </div>
+          <label class="parent-answer-label" for="teacherStudentName">Add a student</label>
+          <div class="parent-name-row">
+            <input class="parent-account-input" id="teacherStudentName" type="text" maxlength="30" autocomplete="off" placeholder="Student name" />
+            <button class="parent-save-name" id="teacherAddStudent" type="button">Add</button>
+          </div>
+          <label class="parent-answer-label" for="teacherStudentSelect">Choose a student to play</label>
+          <div class="parent-name-row">
+            <select class="parent-account-input" id="teacherStudentSelect" aria-label="Choose a student"></select>
+            <button class="parent-save-name" id="teacherOpenStudent" type="button">Choose</button>
+          </div>
+          <button class="parent-signout" id="teacherRemoveStudent" type="button">Remove selected student</button>
         </div>
         <p class="parent-feedback" id="cloudStatus" role="status" aria-live="polite"></p>
         <p class="parent-reset-note">🔒 The friend and template stay the same for this adventure. Reset to choose again. This erases saved progress.</p>
@@ -502,6 +529,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=91"></script>
+    <script src="script.js?v=94"></script>
   </body>
 </html>
