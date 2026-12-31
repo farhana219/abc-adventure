@@ -619,7 +619,7 @@ function forestFinalChallengePending() {
 
 function openForestStory() {
   updateForestGuidePortrait();
-  const firstMissing = forestLessons.findIndex(([letter]) => !chapterProgress(0, completed).has(letter));
+  const firstMissing = getForestLessons().findIndex(([letter]) => !chapterProgress(0, completed).has(letter));
   if (firstMissing === -1 && !forestFinalChallengePending()) {
     completeForestStory();
     return;
@@ -658,20 +658,12 @@ function forestLessonIndex(stage) {
   return stage <= 2 ? stage : stage - 1;
 }
 
-const forestQuestActions = {
-  A: { instruction: "Shake the apple tree to find A!", label: "Shake the tree!", object: "🌳", animation: "shake" },
-  B: { instruction: "Pop the balloon to find B!", label: "Pop the balloon!", object: "🎈", animation: "pop" },
-  C: { instruction: "Pick a berry to find C!", label: "Pick a berry!", object: "🍒", animation: "pick" },
-  D: { instruction: "Follow the footprints to find D!", label: "Follow the footprints!", object: "👣", animation: "follow" },
-  E: { instruction: "Peek in the nest to find E!", label: "Peek in the nest!", object: "🪺", animation: "peek" },
-  F: { instruction: "Tap the lily pad to find F!", label: "Tap the lily pad!", object: "🪷", animation: "tap" }
-};
-
 function forestStoryNarration() {
   return document.querySelector("#forestStoryCopy").textContent;
 }
 
 function updateForestStory() {
+  const forestLessons = getForestLessons();
   const storyCopy = document.querySelector("#forestStoryCopy");
   const next = document.querySelector("#forestNext");
   const feedback = document.querySelector("#forestFeedback");
@@ -707,8 +699,8 @@ function updateForestStory() {
 
 function updateForestQuest(letter, word) {
   const action = document.querySelector("#forestQuestAction");
-  const config = forestQuestActions[letter];
-  const alreadyRevealed = forestQuestRevealedLetter === letter;
+  const config = getForestQuestAction(letter);
+  const alreadyRevealed = forestQuestRevealedLetter === forestQuestToken(letter);
   document.querySelector("#forestQuestTitle").textContent = `Find letter ${letter}!`;
   document.querySelector("#forestQuestInstruction").textContent = config.instruction;
   document.querySelector("#forestQuestObject").textContent = config.object;
@@ -729,7 +721,7 @@ function updateForestQuest(letter, word) {
 }
 
 function openForestQuest() {
-  const lesson = forestLessons[forestLessonIndex(forestStage)];
+  const lesson = getForestLessons()[forestLessonIndex(forestStage)];
   const [letter, word] = lesson;
   updateForestQuest(letter, word);
   document.querySelector("#forestStoryModal").hidden = true;
@@ -741,16 +733,82 @@ function isForestChallengeStage() {
   return forestStage === 3 || forestStage === 7;
 }
 
-const forestLessons = [
-  ["A", "Apple", "🍎", "/a/"],
-  ["B", "Balloon", "🎈", "/b/"],
-  ["C", "Cherry", "🍒", "/c/"],
-  ["D", "Deer", "🦌", "/d/"],
-  ["E", "Egg", "🥚", "/e/"],
-  ["F", "Frog", "🐸", "/f/"]
-];
+const forestTemplateSets = {
+  1: {
+    lessons: [
+      ["A", "Apple", "🍎", "/a/"],
+      ["B", "Balloon", "🎈", "/b/"],
+      ["C", "Cherry", "🍒", "/c/"],
+      ["D", "Deer", "🦌", "/d/"],
+      ["E", "Egg", "🥚", "/e/"],
+      ["F", "Frog", "🐸", "/f/"]
+    ],
+    actions: {
+      A: { instruction: "Shake the apple tree to find A!", label: "Shake the tree!", object: "🌳", animation: "shake" },
+      B: { instruction: "Pop the balloon to find B!", label: "Pop the balloon!", object: "🎈", animation: "pop" },
+      C: { instruction: "Pick a berry to find C!", label: "Pick a berry!", object: "🍒", animation: "pick" },
+      D: { instruction: "Follow the footprints to find D!", label: "Follow the footprints!", object: "👣", animation: "follow" },
+      E: { instruction: "Peek in the nest to find E!", label: "Peek in the nest!", object: "🪺", animation: "peek" },
+      F: { instruction: "Tap the lily pad to find F!", label: "Tap the lily pad!", object: "🪷", animation: "tap" }
+    }
+  },
+  2: {
+    lessons: [
+      ["A", "Acorn", "🌰", "/a/"],
+      ["B", "Bird", "🐦", "/b/"],
+      ["C", "Caterpillar", "🐛", "/c/"],
+      ["D", "Duck", "🦆", "/d/"],
+      ["E", "Eagle", "🦅", "/e/"],
+      ["F", "Fern", "🌿", "/f/"]
+    ],
+    actions: {
+      A: { instruction: "Shake the acorn tree to find A!", label: "Shake the tree!", object: "🌳", animation: "shake" },
+      B: { instruction: "Follow the bird to find B!", label: "Follow the bird!", object: "🐦", animation: "follow" },
+      C: { instruction: "Peek under a leaf to find C!", label: "Peek under the leaf!", object: "🍃", animation: "peek" },
+      D: { instruction: "Tap the lily pad to find D!", label: "Tap the lily pad!", object: "🪷", animation: "tap" },
+      E: { instruction: "Look in the nest to find E!", label: "Look in the nest!", object: "🪺", animation: "peek" },
+      F: { instruction: "Touch the fern to find F!", label: "Touch the fern!", object: "🌿", animation: "tap" }
+    }
+  },
+  3: {
+    lessons: [
+      ["A", "Ant", "🐜", "/a/"],
+      ["B", "Butterfly", "🦋", "/b/"],
+      ["C", "Clover", "☘️", "/c/"],
+      ["D", "Daisy", "🌼", "/d/"],
+      ["E", "Evergreen", "🌲", "/e/"],
+      ["F", "Fox", "🦊", "/f/"]
+    ],
+    actions: {
+      A: { instruction: "Follow the ants to find A!", label: "Follow the ants!", object: "🐜", animation: "follow" },
+      B: { instruction: "Follow the butterfly to find B!", label: "Follow the butterfly!", object: "🦋", animation: "follow" },
+      C: { instruction: "Pick a clover to find C!", label: "Pick the clover!", object: "☘️", animation: "pick" },
+      D: { instruction: "Tap a daisy to find D!", label: "Tap the daisy!", object: "🌼", animation: "tap" },
+      E: { instruction: "Shake the evergreen tree to find E!", label: "Shake the tree!", object: "🌲", animation: "shake" },
+      F: { instruction: "Follow the fox tracks to find F!", label: "Follow the tracks!", object: "🐾", animation: "follow" }
+    }
+  }
+};
+
+function getForestLessons() {
+  return forestTemplateSets[selectedTemplateSet]?.lessons || forestTemplateSets[1].lessons;
+}
+
+function getForestLesson(letter) {
+  return getForestLessons().find(([item]) => item === letter);
+}
+
+function getForestQuestAction(letter) {
+  const template = forestTemplateSets[selectedTemplateSet] || forestTemplateSets[1];
+  return template.actions[letter];
+}
+
+function forestQuestToken(letter) {
+  return `${selectedTemplateSet}:${letter}`;
+}
 
 function updateForestPath() {
+  const forestLessons = getForestLessons();
   const forestProgress = chapterProgress(0, completed);
   document.querySelectorAll("[data-forest-letter]").forEach((node) => {
     const letter = node.dataset.forestLetter;
@@ -788,9 +846,9 @@ document.querySelector("#forestQuestAction").addEventListener("click", (event) =
   const action = event.currentTarget;
   const letter = action.dataset.letter;
   if (!letter || action.disabled) return;
-  const [, word] = forestLessons.find(([item]) => item === letter);
-  const config = forestQuestActions[letter];
-  forestQuestRevealedLetter = letter;
+  const [, word] = getForestLesson(letter);
+  const config = getForestQuestAction(letter);
+  forestQuestRevealedLetter = forestQuestToken(letter);
   action.disabled = true;
   action.classList.add(`is-${config.animation}`, "forest-quest-action--found");
   document.querySelector("#forestQuestActionLabel").textContent = "You found it!";
@@ -809,7 +867,7 @@ document.querySelector("#forestQuestAction").addEventListener("click", (event) =
 
 function openLetter(letter, word, icon, sound) {
   if (forestLessonOpen) {
-    const lesson = forestLessons.find(([item]) => item === letter);
+    const lesson = getForestLesson(letter);
     if (lesson) [, word, icon] = lesson;
   } else {
     [, word, icon] = templateLesson(letter, word, icon);
@@ -881,7 +939,7 @@ function syncMapCheckpoints() {
 function isChapterComplete(index) {
   if (index === 4) return letters.every(([letter]) => castleAnswers.has(letter));
   if (index === 0) {
-    const forestLettersComplete = forestLessons.every(([letter]) => completed.has(letter));
+    const forestLettersComplete = getForestLessons().every(([letter]) => completed.has(letter));
     const forestChallengeComplete =
       localStorage.getItem("abcForestChallenge") === "complete" ||
       localStorage.getItem("abcBadgeForest") === "earned";
@@ -1814,7 +1872,9 @@ function speakCurrent() {
     showToast("Sound is off");
     return;
   }
-  const item = (forestLessonOpen ? forestLessons : letters).find(([letter]) => letter === activeLetter);
+  const item = forestLessonOpen
+    ? getForestLesson(activeLetter)
+    : letters.find(([letter]) => letter === activeLetter);
   if (!item) return;
   const [letter, defaultWord, defaultIcon, sound] = item;
   const [, word] = forestLessonOpen
@@ -2119,7 +2179,7 @@ completeButton.addEventListener("click", () => {
     learningCard.hidden = true;
     forestLessonOpen = false;
     updateForestPath();
-    const allFound = forestLessons.every(([letter]) => chapterProgress(0, completed).has(letter));
+    const allFound = getForestLessons().every(([letter]) => chapterProgress(0, completed).has(letter));
     if (allFound && !forestFinalChallengePending()) {
       completeForestStory(false);
     } else {
@@ -2158,7 +2218,7 @@ completeButton.addEventListener("click", () => {
   );
   activeButton?.classList.add("celebrate");
   if (forestLessonOpen) {
-    const lesson = forestLessons.find(([letter]) => letter === activeLetter);
+    const lesson = getForestLesson(activeLetter);
     const successMessage = `Yay! You found it! ${lesson[0]} is for ${lesson[1]}!`;
     showCorrectAnswer(learningFeedback, successMessage);
     completeButton.dataset.action = "back-to-forest";
@@ -2219,7 +2279,8 @@ document.querySelector("#forestNext").addEventListener("click", (event) => {
 });
 
 document.querySelector("#forestQuestNext").addEventListener("click", () => {
-  if (forestQuestRevealedLetter !== forestLessons[forestLessonIndex(forestStage)][0]) return;
+  const forestLessons = getForestLessons();
+  if (forestQuestRevealedLetter !== forestQuestToken(forestLessons[forestLessonIndex(forestStage)][0])) return;
   const item = forestLessons[forestLessonIndex(forestStage)];
   document.querySelector("#forestQuestModal").hidden = true;
   speakNarration(`${item[0]} is for ${item[1]}. ${item[0]}, ${item[1]}!`);
@@ -2274,6 +2335,7 @@ function startForestChallenge() {
 }
 
 function forestChallengeRound() {
+  const forestLessons = getForestLessons();
   const answerItems = forestStage === 7 ? forestLessons.slice(3, 6) : forestLessons.slice(0, 3);
   forestChallengeAnswer = answerItems[forestChallengeCorrect % answerItems.length];
   const distractors = forestStage === 7 ? forestLessons.slice(0, 3) : forestLessons.slice(3, 6);
