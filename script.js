@@ -57,15 +57,17 @@ function templateLesson(letter, fallbackWord, fallbackIcon) {
 
 // Mandatory setup: parent unlock and sign-in, then template, then character.
 function setGameLocked(locked) {
-  const setupScreens = ["parentGuideModal", "parentModal", "templateModal", "teacherModal", "toast"];
+  const setupScreens = ["parentGuideModal", "parentModal", "parentNameModal", "teacherStudentModal", "templateModal", "teacherModal", "toast"];
   [...document.body.children].forEach((element) => {
     if (!setupScreens.includes(element.id)) element.inert = locked;
   });
   document.querySelector("#parentModal").classList.toggle("setup", locked);
+  document.querySelector("#parentNameModal").classList.toggle("setup", locked);
 }
 
 function beginSetup() {
   pendingFirstLaunch = true;
+  parentNameConfirmedForSetup = false;
   localStorage.setItem("abcSetupPending", "true");
   setGameLocked(true);
   document.querySelector("#templateModal").hidden = true;
@@ -101,9 +103,25 @@ function openSetupTemplate() {
       return;
     }
   } else if (selectedTeacher) {
+    if (!parentNameConfirmedForSetup) {
+      document.querySelector("#parentModal").hidden = true;
+      document.querySelector("#parentNameModal").hidden = false;
+      document.querySelector("#parentNameIntro").textContent =
+        "Check the child's name for their award, then continue.";
+      document.querySelector("#parentSaveName").textContent = "Save name & continue";
+      return;
+    }
     document.querySelector("#parentModal").hidden = true;
     finishSetup();
     showMapReady("Welcome back! Tap Let's play.");
+    return;
+  }
+  if (accountMode === "parent" && !parentNameConfirmedForSetup) {
+    document.querySelector("#parentModal").hidden = true;
+    document.querySelector("#parentNameModal").hidden = false;
+    document.querySelector("#parentNameIntro").textContent =
+      "Add the child's name for their award before choosing a word set.";
+    document.querySelector("#parentSaveName").textContent = "Save name & continue";
     return;
   }
   document.querySelector("#parentModal").hidden = true;
@@ -165,6 +183,7 @@ let musicResumePending = false;
 let selectedTeacher = JSON.parse(localStorage.getItem("abcTeacher") || "null");
 let pendingTeacher = null;
 let pendingFirstLaunch = false;
+let parentNameConfirmedForSetup = false;
 let adventureIntroTimer = null;
 let adventureIntroVersion = 0;
 let parentChallengeAnswer = null;
@@ -1117,10 +1136,63 @@ async function loadCloudProgress() {
 
 async function saveChildName() {
   const name = document.querySelector("#childName").value.trim();
-  if (!name) return setCloudStatus("Type your child's name first.", true);
-  if (!cloudUser) return setCloudStatus("Sign in first to save the name.", true);
+  const feedback = document.querySelector("#parentNameFeedback");
+  if (!name) {
+    feedback.textContent = "Type the child's name first.";
+    document.querySelector("#childName").focus();
+    return false;
+  }
+  if (!cloudUser) {
+    feedback.textContent = "Sign in first to save the name.";
+    return false;
+  }
   clearTimeout(cloudSaveTimer);
-  if (await saveCloudProgress()) setCloudStatus(`Saved! ${name} will appear on the award.`);
+  if (!await saveCloudProgress()) {
+    feedback.textContent = document.querySelector("#cloudStatus").textContent || "The name could not be saved. Try again.";
+    return false;
+  }
+  updateAccountDisplay();
+  updateCertificateName();
+  feedback.textContent = `Saved! ${name} will appear on the award.`;
+  return true;
+}
+
+function openParentNameForm() {
+  if (accountMode !== "parent" || !cloudUser) return;
+  document.querySelector("#parentModal").hidden = true;
+  document.querySelector("#parentNameFeedback").textContent = "";
+  document.querySelector("#parentNameIntro").textContent = pendingFirstLaunch
+    ? "Add the child's name for their award before choosing a word set."
+    : "Add the name that will appear on the child's award.";
+  document.querySelector("#parentSaveName").textContent = pendingFirstLaunch
+    ? "Save name & continue"
+    : "Save name";
+  document.querySelector("#parentNameModal").hidden = false;
+  setTimeout(() => document.querySelector("#childName").focus(), 0);
+}
+
+function closeParentNameForm() {
+  if (pendingFirstLaunch) return;
+  document.querySelector("#parentNameModal").hidden = true;
+  document.querySelector("#parentModal").hidden = false;
+  document.querySelector("#parentControls").hidden = false;
+}
+
+async function saveParentNameAndContinue() {
+  try {
+    if (!await saveChildName()) return;
+    document.querySelector("#parentNameModal").hidden = true;
+    if (pendingFirstLaunch) {
+      parentNameConfirmedForSetup = true;
+      openSetupTemplate();
+    } else {
+      document.querySelector("#parentModal").hidden = false;
+      document.querySelector("#parentControls").hidden = false;
+      setCloudStatus("Child name saved.");
+    }
+  } catch (error) {
+    document.querySelector("#parentNameFeedback").textContent = `Could not save the name: ${error.message}`;
+  }
 }
 
 function updateAccountDisplay() {
@@ -1183,6 +1255,8 @@ function renderTeacherStudents() {
       select.appendChild(option);
     });
   }
+  document.querySelector("#teacherOpenAddStudent").disabled = !teacherClassId;
+  document.querySelector("#teacherStudentSelect").disabled = teacherStudents.length === 0;
   document.querySelector("#teacherOpenStudent").disabled = teacherStudents.length === 0;
   document.querySelector("#teacherRemoveStudent").disabled = teacherStudents.length === 0;
 }
@@ -1321,6 +1395,7 @@ async function saveTeacherClass() {
   }
   teacherClassId = result.data.id;
   teacherClassName = className;
+  renderTeacherStudents();
   setCloudStatus(`Class “${className}” is ready. Add student names below.`);
 }
 
@@ -1351,27 +1426,63 @@ function emptyTeacherProgress() {
 }
 
 async function addTeacherStudent() {
-  if (!teacherClassId) return setCloudStatus("Save a class name before adding students.", true);
+  if (!teacherClassId) {
+    document.querySelector("#teacherStudentFeedback").textContent = "Save a class name before adding students.";
+    return;
+  }
   const nameInput = document.querySelector("#teacherStudentName");
   const studentName = nameInput.value.trim();
-  if (!studentName) return setCloudStatus("Type the student's name first.", true);
-  const { data, error } = await cloudClient.from("teacher_students")
-    .insert({
-      class_id: teacherClassId,
-      student_name: studentName,
-      teacher: teacherClassCharacter,
-      progress: emptyTeacherProgress()
-    })
-    .select("id, student_name, teacher, progress")
-    .single();
-  if (error) {
-    setCloudStatus(`Could not add the student: ${error.message}`, true);
+  if (!studentName) {
+    document.querySelector("#teacherStudentFeedback").textContent = "Type the student's name first.";
+    nameInput.focus();
+    return;
+  }
+  document.querySelector("#teacherAddStudent").disabled = true;
+  let result;
+  try {
+    result = await cloudClient.from("teacher_students")
+      .insert({
+        class_id: teacherClassId,
+        student_name: studentName,
+        teacher: teacherClassCharacter,
+        progress: emptyTeacherProgress()
+      })
+      .select("id, student_name, teacher, progress")
+      .single();
+  } catch (error) {
+    document.querySelector("#teacherStudentFeedback").textContent = `Could not add the student: ${error.message}`;
+    document.querySelector("#teacherAddStudent").disabled = false;
+    return;
+  }
+  document.querySelector("#teacherAddStudent").disabled = false;
+  if (result.error) {
+    document.querySelector("#teacherStudentFeedback").textContent = `Could not add the student: ${result.error.message}`;
     return;
   }
   nameInput.value = "";
-  teacherStudents.push(data);
+  document.querySelector("#teacherStudentFeedback").textContent = "";
+  teacherStudents.push(result.data);
   renderTeacherStudents();
-  await activateTeacherStudent(data.id);
+  document.querySelector("#teacherStudentModal").hidden = true;
+  document.querySelector("#parentModal").hidden = false;
+  document.querySelector("#parentControls").hidden = false;
+  setCloudStatus(`${studentName} was added. Add another student or choose who will play.`);
+}
+
+function openTeacherStudentForm() {
+  document.querySelector("#teacherStudentName").value = "";
+  document.querySelector("#teacherStudentFeedback").textContent = "";
+  document.querySelector("#parentModal").hidden = true;
+  document.querySelector("#teacherStudentModal").hidden = false;
+  setTimeout(() => document.querySelector("#teacherStudentName").focus(), 0);
+}
+
+function closeTeacherStudentForm() {
+  document.querySelector("#teacherStudentModal").hidden = true;
+  if (cloudUser && accountMode === "teacher") {
+    document.querySelector("#parentModal").hidden = false;
+    document.querySelector("#parentControls").hidden = false;
+  }
 }
 
 async function removeTeacherStudent() {
@@ -1430,7 +1541,7 @@ function updateCloudAccountControls() {
     input.hidden = signedIn;
     if (label) label.hidden = signedIn;
   });
-  document.querySelector("#parentChildFields").hidden = isTeacher;
+  document.querySelector("#parentEditChildName").hidden = !signedIn || isTeacher;
   document.querySelector("#teacherControls").hidden = !signedIn || !isTeacher;
   document.querySelector("#parentReset").textContent = isTeacher
     ? "Reset this student's learning progress"
@@ -1796,8 +1907,16 @@ document.querySelector("#teacherRoleButton").addEventListener("click", () => set
 document.querySelector("#teacherSaveClass").addEventListener("click", () => {
   saveTeacherClass().catch((error) => setCloudStatus(`Could not save the class: ${error.message}`, true));
 });
+document.querySelector("#teacherOpenAddStudent").addEventListener("click", openTeacherStudentForm);
 document.querySelector("#teacherAddStudent").addEventListener("click", () => {
   addTeacherStudent().catch((error) => setCloudStatus(`Could not add the student: ${error.message}`, true));
+});
+document.querySelector("#teacherStudentCancel").addEventListener("click", closeTeacherStudentForm);
+document.querySelector("#teacherStudentCancelButton").addEventListener("click", closeTeacherStudentForm);
+document.querySelector("#teacherStudentName").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") addTeacherStudent().catch((error) => {
+    document.querySelector("#teacherStudentFeedback").textContent = `Could not add the student: ${error.message}`;
+  });
 });
 document.querySelector("#teacherOpenStudent").addEventListener("click", () => {
   activateTeacherStudent(document.querySelector("#teacherStudentSelect").value)
@@ -2831,8 +2950,12 @@ document.querySelector("#childName").addEventListener("change", () => {
   updateAccountDisplay();
   scheduleCloudSave();
 });
-document.querySelector("#parentSaveName").addEventListener("click", () => {
-  saveChildName().catch((error) => setCloudStatus(`Could not save the name: ${error.message}`, true));
+document.querySelector("#parentEditChildName").addEventListener("click", openParentNameForm);
+document.querySelector("#parentSaveName").addEventListener("click", saveParentNameAndContinue);
+document.querySelector("#parentNameClose").addEventListener("click", closeParentNameForm);
+document.querySelector("#parentNameCancel").addEventListener("click", closeParentNameForm);
+document.querySelector("#childName").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") saveParentNameAndContinue();
 });
 document.querySelector("#accountButton").addEventListener("click", () => {
   if (cloudUser) toggleAccountMenu(document.querySelector("#accountMenu").hidden);

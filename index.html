@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=70" />
+    <link rel="stylesheet" href="style.css?v=73" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -477,24 +477,13 @@
             <button class="teacher-confirm parent-secondary" id="parentSignUp" type="button">Create account</button>
           </div>
         </div>
-        <div id="parentChildFields">
-          <label class="parent-answer-label" for="childName">Child name (shown on the award)</label>
-          <div class="parent-name-row">
-            <input class="parent-account-input" id="childName" type="text" maxlength="30" autocomplete="off" placeholder="Type your child's name" />
-            <button class="parent-save-name" id="parentSaveName" type="button">Save name</button>
-          </div>
-        </div>
         <div class="teacher-class-controls" id="teacherControls" hidden>
           <label class="parent-answer-label" for="teacherClassName">Class name</label>
           <div class="parent-name-row">
             <input class="parent-account-input" id="teacherClassName" type="text" maxlength="50" autocomplete="off" placeholder="For example, Sunshine Class" />
             <button class="parent-save-name" id="teacherSaveClass" type="button">Save class</button>
           </div>
-          <label class="parent-answer-label" for="teacherStudentName">Add a student</label>
-          <div class="parent-name-row">
-            <input class="parent-account-input" id="teacherStudentName" type="text" maxlength="30" autocomplete="off" placeholder="Student name" />
-            <button class="parent-save-name" id="teacherAddStudent" type="button">Add</button>
-          </div>
+          <button class="teacher-confirm parent-secondary" id="teacherOpenAddStudent" type="button">＋ Add student</button>
           <label class="parent-answer-label" for="teacherStudentSelect">Choose a student to play</label>
           <div class="parent-name-row">
             <select class="parent-account-input" id="teacherStudentSelect" aria-label="Choose a student"></select>
@@ -503,9 +492,34 @@
           <button class="parent-signout" id="teacherRemoveStudent" type="button">Remove selected student</button>
         </div>
         <p class="parent-feedback" id="cloudStatus" role="status" aria-live="polite"></p>
+        <button class="teacher-confirm parent-secondary" id="parentEditChildName" type="button">Edit child name</button>
         <p class="parent-reset-note">🔒 The friend and template stay the same for this adventure. Reset to choose again. This erases saved progress.</p>
         <button class="teacher-confirm parent-reset" id="parentReset" type="button">Reset all learning progress</button>
       </div>
+    </section>
+
+    <section class="parent-modal parent-name-modal" id="parentNameModal" aria-labelledby="parentNameTitle" hidden>
+      <button class="close-card" id="parentNameClose" type="button" aria-label="Close child name">×</button>
+      <p class="eyebrow">Grown-ups only</p>
+      <h2 id="parentNameTitle">Child's name</h2>
+      <p class="parent-intro" id="parentNameIntro">Add the name that will appear on the child's award.</p>
+      <label class="parent-answer-label" for="childName">Child name (shown on the award)</label>
+      <input class="parent-account-input" id="childName" type="text" maxlength="30" autocomplete="off" placeholder="Type your child's name" />
+      <p class="parent-feedback" id="parentNameFeedback" role="status" aria-live="polite"></p>
+      <button class="teacher-confirm" id="parentSaveName" type="button">Save name</button>
+      <button class="parent-signout" id="parentNameCancel" type="button">Back to Parent area</button>
+    </section>
+
+    <section class="parent-modal teacher-student-modal" id="teacherStudentModal" aria-labelledby="teacherStudentTitle" hidden>
+      <button class="close-card" id="teacherStudentCancel" type="button" aria-label="Close add student">×</button>
+      <p class="eyebrow">Teacher area</p>
+      <h2 id="teacherStudentTitle">Add a student</h2>
+      <p class="parent-intro">Add one name to your class roster. You can add more before choosing who will play.</p>
+      <label class="parent-answer-label" for="teacherStudentName">Student name (shown on the award)</label>
+      <input class="parent-account-input" id="teacherStudentName" type="text" maxlength="30" autocomplete="off" placeholder="Type the student's name" />
+      <p class="parent-feedback" id="teacherStudentFeedback" role="status" aria-live="polite"></p>
+      <button class="teacher-confirm" id="teacherAddStudent" type="button">Add to class</button>
+      <button class="parent-signout" id="teacherStudentCancelButton" type="button">Back to class</button>
     </section>
 
     <section class="parent-modal" id="templateModal" aria-labelledby="templateTitle" hidden>
@@ -529,6 +543,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=94"></script>
+    <script src="script.js?v=97"></script>
   </body>
 </html>

@@ -434,6 +434,9 @@ button { font: inherit; }
 }
 .parent-modal:not([hidden]) { display: block; animation: cardPop 220ms ease-out; }
 .parent-modal.setup :is(#closeParent, .parent-reset, .parent-reset-note) { display: none; }
+.parent-name-modal.setup :is(#parentNameClose, #parentNameCancel) { display: none; }
+.parent-name-modal > #parentSaveName,
+.parent-name-modal > #parentNameCancel { width: 100%; margin-top: 10px; }
 .parent-modal h2 { margin: 0; color: #29284f; font-size: 34px; }
 .parent-intro { color: #747593; line-height: 1.5; }
 .parent-question { margin: 24px 0 10px; color: var(--ink); font-size: 28px; font-weight: 900; }
@@ -499,8 +502,10 @@ button { font: inherit; }
 .account-role-picker p { margin: 0 0 6px; color: #64708a; font-size: 13px; }
 .account-role-picker button[aria-pressed="true"] { background: #6b50c6; color: white; }
 .teacher-class-controls { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #dce2ed; }
-.teacher-class-controls[hidden], #parentChildFields[hidden] { display: none; }
+.teacher-class-controls[hidden] { display: none; }
 .teacher-class-controls > .parent-signout { width: 100%; margin-top: 6px; }
+.teacher-class-controls > #teacherOpenAddStudent { width: 100%; margin: 8px 0 14px; }
+.teacher-student-modal .parent-signout { width: 100%; margin-top: 12px; }
 .parent-modal > .teacher-confirm,
 .parent-reset { width: 100%; }
 .parent-reset { margin-top: 18px; background: linear-gradient(145deg, #df5c69, #f17b76); box-shadow: 0 7px 0 #ae3e50; }
