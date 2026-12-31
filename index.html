@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/images/icon.svg?v=2" type="image/svg+xml" />
     <title>ABC Adventure</title>
-    <link rel="stylesheet" href="style.css?v=73" />
+    <link rel="stylesheet" href="style.css?v=75" />
   </head>
   <body>
     <div class="background-world" aria-hidden="true">
@@ -202,25 +202,45 @@
       <p class="forest-story-copy" id="forestStoryCopy">Benny discovers six magical letters have disappeared from the forest. Help him find them!</p>
       <div class="forest-path" aria-label="Forest letter progress">
         <span data-forest-letter="A">A<small>Apple</small></span>
-        <span data-forest-letter="B">B<small>Ball</small></span>
-        <span data-forest-letter="C">C<small>Cat</small></span>
+        <span data-forest-letter="B">B<small>Balloon</small></span>
+        <span data-forest-letter="C">C<small>Cherry</small></span>
         <i aria-hidden="true">🌿</i>
-        <span data-forest-letter="D">D<small>Duck</small></span>
-        <span data-forest-letter="E">E<small>Elephant</small></span>
+        <span data-forest-letter="D">D<small>Deer</small></span>
+        <span data-forest-letter="E">E<small>Egg</small></span>
         <span data-forest-letter="F">F<small>Frog</small></span>
       </div>
       <div class="forest-root-track" aria-label="A to F story progress">
         <span class="forest-root-line" aria-hidden="true"></span>
         <button type="button" data-root-letter="A"><b>A</b><small>Start</small></button>
-        <button type="button" data-root-letter="B"><b>B</b><small>Ball</small></button>
-        <button type="button" data-root-letter="C"><b>C</b><small>Cat</small></button>
-        <button type="button" data-root-letter="D"><b>D</b><small>Duck</small></button>
-        <button type="button" data-root-letter="E"><b>E</b><small>Elephant</small></button>
+        <button type="button" data-root-letter="B"><b>B</b><small>Balloon</small></button>
+        <button type="button" data-root-letter="C"><b>C</b><small>Cherry</small></button>
+        <button type="button" data-root-letter="D"><b>D</b><small>Deer</small></button>
+        <button type="button" data-root-letter="E"><b>E</b><small>Egg</small></button>
         <button type="button" data-root-letter="F"><b>F</b><small>Frog</small></button>
       </div>
       <div class="forest-game-options" id="forestGameOptions" hidden></div>
       <button class="teacher-confirm forest-next" id="forestNext" type="button">Meet letter A</button>
       <p class="forest-feedback" id="forestFeedback" aria-live="polite"></p>
+    </section>
+
+    <section class="forest-quest-modal" id="forestQuestModal" aria-labelledby="forestQuestTitle" hidden>
+      <button class="close-card" id="closeForestQuest" type="button" aria-label="Back to the forest map">×</button>
+      <button class="modal-sound" data-sound-toggle type="button" aria-label="Turn sound off" aria-pressed="true">🔊</button>
+      <p class="eyebrow">Forest letter quest</p>
+      <h2 id="forestQuestTitle">Find the missing letter!</h2>
+      <div class="forest-quest" id="forestQuest">
+        <p id="forestQuestInstruction"></p>
+        <button class="forest-quest-action" id="forestQuestAction" type="button">
+          <span class="forest-quest-object" id="forestQuestObject" aria-hidden="true"></span>
+          <span id="forestQuestActionLabel"></span>
+        </button>
+        <div class="forest-quest-reveal" id="forestQuestReveal" aria-live="polite" hidden>
+          <span id="forestQuestLetter"></span>
+          <span id="forestQuestWord"></span>
+        </div>
+      </div>
+      <button class="teacher-confirm forest-next" id="forestQuestNext" type="button" hidden>Learn the letter</button>
+      <p class="forest-feedback" id="forestQuestFeedback" aria-live="polite"></p>
     </section>
 
     <section class="badge-modal" id="forestBadgeModal" aria-labelledby="forestBadgeTitle" hidden>
@@ -543,6 +563,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=97"></script>
+    <script src="script.js?v=105"></script>
   </body>
 </html>
